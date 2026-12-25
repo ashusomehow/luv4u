@@ -3217,70 +3217,90 @@ const loveSample=()=>location.origin+'/legacy/love-sample.jpg';
 function loadLoveImage(src){
  return new Promise((ok,no)=>{const img=new Image();if(!String(src).startsWith('data:'))img.crossOrigin='anonymous';img.decoding='async';img.onload=()=>ok(img);img.onerror=()=>no(new Error('The photo could not be loaded.'));img.src=src;});
 }
-/* Lays the words out over the photo on `canvas` (its CSS size, or opts.w x opts.h at opts.dpr). The words are a stencil:
-   the photo shows through every stroke of every letter, pixel by pixel, so eyes, lips and hair stay sharp. Two versions
-   of the photo are prepared once: a rose-tinted black and white, and its real colours. Returns null when the photo cannot
-   be read (a foreign image without CORS), so callers can fall back. */
+/* The photo keeps its own shape between 3:5 and about 4:5 (a square or wide photo is trimmed at the sides, which keeps
+   the face big); the frame is fitted inside whatever space there is. */
+const loveAspect=img=>Math.min(.85,Math.max(.6,img.naturalWidth/img.naturalHeight));
+const loveFit=(aspect,maxW,maxH)=>{let w=maxW,h=w/aspect;if(h>maxH){h=maxH;w=h*aspect;}return [Math.max(80,Math.floor(w)),Math.max(100,Math.floor(h))];};
+/* The word hidden among the "I love you"s: their pet name, else their name. */
+const loveSecret=g=>String(g.petName||'').trim()||String(g.name||'').trim();
+/* Writes the portrait on `canvas` at its CSS size (or opts.w x opts.h at opts.dpr). The words are a stencil: the photo
+   shows through every letter, so eyes, lips and hair stay sharp. Two versions of the photo are prepared once: a rose
+   black and white, and its real colours. Every part keeps a little light, so words stay readable on black hair, a dark
+   room or a black background. Returns null when the photo cannot be read (a foreign image without CORS). */
 function lovePortrait(canvas,img,g,opts={}){
  const dpr=opts.dpr||Math.min(2,window.devicePixelRatio||1),cw=opts.w||canvas.clientWidth||360,ch=opts.h||canvas.clientHeight||480;
- const W=Math.max(120,Math.round(cw*dpr)),H=Math.max(160,Math.round(ch*dpr));canvas.width=W;canvas.height=H;
+ const W=Math.max(120,Math.round(cw*dpr)),H=Math.max(150,Math.round(ch*dpr));canvas.width=W;canvas.height=H;
  const ctx=canvas.getContext('2d'),mk=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return [c,c.getContext('2d')];};
  const [,sx]=mk();
  const sc=Math.max(W/img.naturalWidth,H/img.naturalHeight),dw=img.naturalWidth*sc,dh=img.naturalHeight*sc;
- sx.drawImage(img,(W-dw)/2,(H-dh)*.3,dw,dh);
- let px;try{px=sx.getImageData(0,0,W,H);}catch{return null;}
- const d=px.data;
- /* auto levels (the photo's own darkest and brightest 2%), a soft vignette so the background falls away */
+ sx.drawImage(img,(W-dw)/2,(H-dh)*.25,dw,dh);
+ let d;try{d=sx.getImageData(0,0,W,H).data;}catch{return null;}
+ /* auto levels: the photo's own darkest and brightest 2% become black and white, so dim photos come alive */
  const hist=new Uint32Array(256);let tot=0;for(let i=0;i<d.length;i+=16){hist[(.299*d[i]+.587*d[i+1]+.114*d[i+2])|0]++;tot++;}
  let lo=0,hi=255;for(let i=0,a=0;i<256;i++){a+=hist[i];if(a>tot*.02){lo=i;break;}}for(let i=255,a=0;i>=0;i--){a+=hist[i];if(a>tot*.02){hi=i;break;}}
  const span=Math.max(40,hi-lo),mono=new ImageData(W,H),col=new ImageData(W,H),m=mono.data,c=col.data;
- for(let y=0,i=0;y<H;y++){const dy=(y/H-.42)*.95;for(let x=0;x<W;x++,i+=4){
-  const dx=(x/W-.5)*1.15,v=Math.max(0,1-Math.max(0,Math.hypot(dx,dy)-.32)*1.6);
-  let l=(.299*d[i]+.587*d[i+1]+.114*d[i+2]-lo)/span;l=Math.max(0,Math.min(1,l));l=l*l*(3-2*l);l=(.08+.92*Math.pow(l,1.05))*v;
-  m[i]=255*l;m[i+1]=226*l+6;m[i+2]=236*l+10;m[i+3]=255;
-  const b=(.3+.95*Math.min(1,l*1.4+.1))*v;c[i]=Math.min(255,d[i]*b+10);c[i+1]=Math.min(255,d[i+1]*b+4);c[i+2]=Math.min(255,d[i+2]*b+8);c[i+3]=255;
+ for(let y=0,i=0;y<H;y++){const dy=(y/H-.45)*1.1;for(let x=0;x<W;x++,i+=4){
+  const dx=(x/W-.5)*1.1,v=Math.max(.6,1-Math.max(0,Math.hypot(dx,dy)-.4)*1.2);
+  let l=(.299*d[i]+.587*d[i+1]+.114*d[i+2]-lo)/span;l=l<0?0:l>1?1:l;l=l*l*(3-2*l);
+  const L=(.2+.8*Math.pow(l,1.15))*v;/* the floor: black still writes in a soft rose */
+  m[i]=255*L;m[i+1]=218*L+6;m[i+2]=230*L+10;m[i+3]=255;
+  /* the colours, a little richer than the photo, so painting them back feels like colour arriving */
+  const Y=.299*d[i]+.587*d[i+1]+.114*d[i+2],k=(.9+.5*l)*v,sat=ch=>Math.min(255,Math.max(0,(Y+(ch-Y)*1.45)*k));c[i]=Math.max(sat(d[i]),70*v);c[i+1]=Math.max(sat(d[i+1]),38*v);c[i+2]=Math.max(sat(d[i+2]),52*v);c[i+3]=255;
  }}
  const [monoC,mx]=mk();mx.putImageData(mono,0,0);const [colC,cx]=mk();cx.putImageData(col,0,0);
- /* the words */
- const font=Math.max(8,Math.round(W/(opts.fine?74:68))),line=Math.round(font*1.1),gap=font*.35;
+ /* the words, row by row; the secret word every so often */
+ const font=Math.max(8,Math.round(W/(opts.fine?72:64))),line=Math.round(font*1.12),gap=font*.38;
  const FONT=`700 ${font}px ${LOVE_FONT}`;
  const [maskC,kx]=mk();kx.font=FONT;kx.textBaseline='middle';kx.fillStyle='#fff';
- const keys=loveKeys(g),pet=String(g.petName||'').trim(),rand=seeded(String(g.id||'')+(g.name||'')+keys.join('')+W),words=[],widths={};
+ const keys=loveKeys(g),secret=loveSecret(g),rand=seeded(String(g.id||'')+(g.name||'')+secret+keys.join('')+W),words=[],widths={};
  const width=t=>widths[t]??(widths[t]=kx.measureText(t).width);
- for(let y=line/2;y<H+line;y+=line){let x=-rand()*font*3;while(x<W){const text=pet&&rand()<.08?pet:LOVE_WORDS[keys[(rand()*keys.length)|0]][1],w=width(text);words.push({text,x,y,order:rand()});x+=w+gap;}}
- const order=words.sort((a,b)=>a.order-b.order);
+ for(let y=line/2;y<H+line;y+=line){let x=-rand()*font*4;while(x<W){const special=secret&&rand()<.028,text=special?secret:LOVE_WORDS[keys[(rand()*keys.length)|0]][1],w=width(text);words.push({text,x,y,w,special,order:y/H+rand()*.1});x+=w+gap;}}
+ words.sort((a,b)=>a.order-b.order);
+ const specials=words.filter(w=>w.special&&w.x>-w.w*.5&&w.x+w.w<W+w.w*.5&&w.y>0&&w.y<H);
  const BG=opts.bg||'#0b0610';
- /* base = the words with the black-and-white photo inside them; colText = the same words in the real colours */
  const [baseC,bx]=mk(),[colText,tx]=mk(),[paintC,pc]=mk(),[tmpC,qx]=mk();
- const compose=(o,photo)=>{o.globalCompositeOperation='source-over';o.clearRect(0,0,W,H);o.drawImage(maskC,0,0);o.globalCompositeOperation='source-in';o.drawImage(photo,0,0);o.globalCompositeOperation='destination-over';o.fillStyle=BG;o.fillRect(0,0,W,H);o.globalCompositeOperation='source-over';};
- let drawn=0,raf=0,alive=true,coloured=false,brush=null,last=0,painted=false;
- const R=(opts.brush||70)*dpr;
- const frame=t=>{
-  if(!alive)return;const dt=Math.min(64,t-(last||t));last=t;
-  if(brush){const gr=pc.createRadialGradient(brush.x,brush.y,0,brush.x,brush.y,R);gr.addColorStop(0,'rgba(0,0,0,.55)');gr.addColorStop(1,'rgba(0,0,0,0)');pc.globalCompositeOperation='source-over';pc.fillStyle=gr;pc.fillRect(brush.x-R,brush.y-R,R*2,R*2);painted=true;}
-  else if(painted){pc.globalCompositeOperation='destination-out';pc.fillStyle=`rgba(0,0,0,${.012*dt/16})`;pc.fillRect(0,0,W,H);}
+ const compose=(o,photo,upto=H)=>{o.globalCompositeOperation='source-over';o.clearRect(0,0,W,H);o.drawImage(maskC,0,0);o.globalCompositeOperation='source-in';o.drawImage(photo,0,0);o.globalCompositeOperation='destination-over';o.globalAlpha=.22;const lim=Math.max(1,Math.min(H,Math.round(upto)));o.drawImage(photo,0,0,W,lim,0,0,W,lim);o.globalAlpha=1;o.fillStyle=BG;o.fillRect(0,0,W,H);o.globalCompositeOperation='source-over';};
+ const mark=(o,wd)=>{o.save();o.font=FONT;o.textBaseline='middle';o.shadowColor='#ff3d7f';o.shadowBlur=5*dpr;o.fillStyle='#ff9fbd';o.fillText(wd.text,wd.x,wd.y);o.restore();};
+ let drawn=0,raf=0,alive=true,coloured=false,brush=null,painted=false,guide=false,front=null;
+ const R=(opts.brush||56)*dpr;
+ const frame=()=>{
+  if(!alive)return;
+  if(brush&&!guide){const gr=pc.createRadialGradient(brush.x,brush.y,0,brush.x,brush.y,R);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(.55,'rgba(0,0,0,.7)');gr.addColorStop(1,'rgba(0,0,0,0)');pc.fillStyle=gr;pc.fillRect(brush.x-R,brush.y-R,R*2,R*2);painted=true;}
+  if(brush&&guide){const gr=pc.createRadialGradient(brush.x,brush.y,0,brush.x,brush.y,R*.8);gr.addColorStop(0,'rgba(0,0,0,.5)');gr.addColorStop(1,'rgba(0,0,0,0)');pc.fillStyle=gr;pc.fillRect(brush.x-R,brush.y-R,R*2,R*2);painted=true;}
   ctx.drawImage(baseC,0,0);
-  if(painted&&!coloured){qx.globalCompositeOperation='source-over';qx.clearRect(0,0,W,H);qx.drawImage(paintC,0,0);qx.globalCompositeOperation='source-in';qx.drawImage(colText,0,0);ctx.drawImage(tmpC,0,0);
-   if(brush){const glow=ctx.createRadialGradient(brush.x,brush.y,0,brush.x,brush.y,R*.9);glow.addColorStop(0,'rgba(255,122,165,.10)');glow.addColorStop(1,'rgba(255,122,165,0)');ctx.fillStyle=glow;ctx.fillRect(brush.x-R,brush.y-R,R*2,R*2);}}
+  if(painted&&!coloured){qx.globalCompositeOperation='source-over';qx.clearRect(0,0,W,H);qx.drawImage(paintC,0,0);qx.globalCompositeOperation='source-in';qx.drawImage(colText,0,0);ctx.drawImage(tmpC,0,0);}
+  if(front!==null){const y=front*H,gr=ctx.createLinearGradient(0,y-line*5,0,y+line);gr.addColorStop(0,'rgba(255,122,165,0)');gr.addColorStop(.8,'rgba(255,150,190,.28)');gr.addColorStop(1,'rgba(255,122,165,0)');ctx.fillStyle=gr;ctx.fillRect(0,y-line*5,W,line*6);}
+  if(brush&&!guide){const gl=ctx.createRadialGradient(brush.x,brush.y,0,brush.x,brush.y,R*.7);gl.addColorStop(0,'rgba(255,170,200,.22)');gl.addColorStop(1,'rgba(255,122,165,0)');ctx.fillStyle=gl;ctx.fillRect(brush.x-R,brush.y-R,R*2,R*2);}
+  if(brush&&guide){ctx.save();ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=2.5*dpr;ctx.shadowColor='#ff7aa5';ctx.shadowBlur=14*dpr;ctx.beginPath();ctx.arc(brush.x,brush.y,15*dpr,0,7);ctx.stroke();ctx.fillStyle='rgba(255,255,255,.9)';ctx.beginPath();ctx.arc(brush.x,brush.y,5*dpr,0,7);ctx.fill();ctx.restore();}
   raf=requestAnimationFrame(frame);
  };
- const writeAll=()=>{for(;drawn<order.length;drawn++){const wd=order[drawn];kx.fillText(wd.text,wd.x,wd.y);}compose(bx,monoC);compose(tx,colC);};
+ const writeTo=k=>{for(;drawn<k;drawn++){const wd=words[drawn];kx.fillText(wd.text,wd.x,wd.y);}};
  const api={
-  W,H,dpr,count:words.length,langs:keys.length,
-  /* the words write themselves, in a random order, over `ms`; onCount(n) as they go */
-  reveal(ms=3200,onCount,done){
-   if(reducedMotion||ms<=0){writeAll();onCount?.(drawn);done?.();return;}
+  W,H,dpr,count:words.length,langs:keys.length,secret,hidden:specials.length,
+  /* the words write themselves from top to bottom over `ms`, a soft glow where the pen is; onCount(n) as they go */
+  reveal(ms=3000,onCount,done){
+   if(reducedMotion||ms<=0){writeTo(words.length);compose(bx,monoC);compose(tx,colC);onCount?.(drawn);done?.();return;}
    const t0=performance.now();
-   const step=()=>{if(!alive)return;const k=Math.min(order.length,Math.round(order.length*Math.min(1,(performance.now()-t0)/ms)**1.6));for(;drawn<k;drawn++){const wd=order[drawn];kx.fillText(wd.text,wd.x,wd.y);}compose(bx,monoC);onCount?.(drawn);if(drawn<order.length)requestAnimationFrame(step);else{compose(tx,colC);done?.();}};
+   const step=()=>{if(!alive)return;const p=Math.min(1,(performance.now()-t0)/ms),e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2,lim=e*1.1;let k=drawn;while(k<words.length&&words[k].order<=lim)k++;writeTo(k);compose(bx,monoC,Math.min(1,lim)*H);front=p<1?Math.min(1,lim):null;onCount?.(drawn);if(p<1)requestAnimationFrame(step);else{writeTo(words.length);compose(bx,monoC);compose(tx,colC);front=null;onCount?.(drawn);done?.();}};
+   step();
+  },
+  /* the secret word lights up, one after another, wherever it is hidden */
+  highlight(ms=1600,done){
+   if(!specials.length){done?.();return;}
+   const order=[...specials].sort((a,b)=>a.y-b.y);let i=0;
+   if(reducedMotion||ms<=0){order.forEach(w=>{mark(bx,w);mark(tx,w);});done?.();return;}
+   const t0=performance.now();
+   const step=()=>{if(!alive)return;const k=Math.min(order.length,Math.ceil(order.length*(performance.now()-t0)/ms));for(;i<k;i++){mark(bx,order[i]);mark(tx,order[i]);}if(i<order.length)requestAnimationFrame(step);else done?.();};
    step();
   },
   /* the whole portrait in its real colours, fading in over `ms` */
   colourAll(ms=1600){
-   if(drawn<order.length)writeAll();
+   if(drawn<words.length){writeTo(words.length);compose(bx,monoC);compose(tx,colC);}
    coloured=true;const [fromC,fx]=mk();fx.drawImage(baseC,0,0);const t0=performance.now();
    const step=()=>{if(!alive)return;const k=reducedMotion||ms<=0?1:Math.min(1,(performance.now()-t0)/ms);bx.globalAlpha=1;bx.drawImage(fromC,0,0);bx.globalAlpha=k;bx.drawImage(colText,0,0);bx.globalAlpha=1;if(k<1)requestAnimationFrame(step);};step();
   },
   brush(x,y){brush=x===null?null:{x:x*dpr,y:y*dpr};},
+  guide(on){guide=!!on;if(!on)brush=null;},
   start(){if(!raf)raf=requestAnimationFrame(frame);},
   stop(){cancelAnimationFrame(raf);raf=0;},
   draw(){ctx.drawImage(baseC,0,0);},
@@ -3289,32 +3309,34 @@ function lovePortrait(canvas,img,g,opts={}){
  };
  return api;
 }
-/* Finger (or mouse) painting on a portrait canvas; a gentle guided sweep shows how. */
+/* Finger (or mouse) painting on a portrait canvas; works while the frame is scaled down too. */
 function loveBrush(canvas,engine,onTouch){
- const pos=ev=>{const r=canvas.getBoundingClientRect();return [ev.clientX-r.left,ev.clientY-r.top];};
+ const pos=ev=>{const r=canvas.getBoundingClientRect(),k=canvas.clientWidth/(r.width||1);return [(ev.clientX-r.left)*k,(ev.clientY-r.top)*k];};
  let down=false;
- canvas.addEventListener('pointerdown',ev=>{down=true;canvas.setPointerCapture?.(ev.pointerId);engine.brush(...pos(ev));onTouch?.();});
- canvas.addEventListener('pointermove',ev=>{if(down||ev.pointerType==='mouse'){engine.brush(...pos(ev));onTouch?.();}});
+ canvas.addEventListener('pointerdown',ev=>{down=true;engine.guide(false);canvas.setPointerCapture?.(ev.pointerId);engine.brush(...pos(ev));onTouch?.();});
+ canvas.addEventListener('pointermove',ev=>{if(down||ev.pointerType==='mouse'){engine.guide(false);engine.brush(...pos(ev));onTouch?.();}});
  const up=()=>{down=false;engine.brush(null,null);};
  canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);canvas.addEventListener('pointerleave',up);
 }
-function loveSweep(canvas,engine,ms=2600,done){
+/* A glowing fingertip shows how: one slow loop across the face, leaving a trail of colour. */
+function loveSweep(canvas,engine,ms=2400,done){
  if(reducedMotion){done?.();return;}
- const w=canvas.clientWidth,h=canvas.clientHeight,t0=performance.now();
- const step=()=>{const k=(performance.now()-t0)/ms;if(k>=1){engine.brush(null,null);done?.();return;}const a=k*Math.PI*2;engine.brush(w*(.5+.28*Math.sin(a)),h*(.42+.16*Math.sin(a*2)));requestAnimationFrame(step);};
+ const w=canvas.clientWidth,h=canvas.clientHeight,t0=performance.now();engine.guide(true);
+ const step=()=>{const k=(performance.now()-t0)/ms;if(k>=1){engine.guide(false);done?.();return;}const a=k*Math.PI*2;engine.brush(w*(.5+.26*Math.sin(a)),h*(.4+.12*Math.sin(a*2)));requestAnimationFrame(step);};
  step();
 }
 
 /* ---- the recipient: a tap on a heart, the portrait writes itself, a finger colours it, then the note ---- */
 let lpState=null;
 function removeLovePlayer(){lpState?.engine?.destroy();lpState=null;$('#lpPlayer')?.remove();}
+const lovePhoto=g=>g.photos?.[0]?.src||loveSample();
 function renderLoveOpening(s){
  const n=loveKeys(gift).length,name=e(gift.name||'you');
  const drift=[...Array(14)].map((_,i)=>{const k=loveKeys(gift)[i%n];return `<span style="--x:${(i*7.3+5)%92}%;--d:${(i*1.7)%12}s;--s:${10+(i%4)*3}px">${e(LOVE_WORDS[k][1])}</span>`;}).join('');
  s.className='story-scene opening-scene love-open-scene';
- s.innerHTML=`<div class="lo-drift" aria-hidden="true">${drift}</div><p class="lo-kicker">For ${name}</p><h1 class="lo-title" tabindex="-1">Someone wrote<br><em>“I love you”</em><br>for you.</h1><p class="lo-sub">Again and again. In ${n} language${n===1?'':'s'}.</p><button type="button" class="lo-heart" data-story="light" id="lightTrigger" aria-label="Open it"><svg viewBox="0 0 64 58" aria-hidden="true"><path d="M32 56C12 42 2 30 2 18 2 8 10 1 19 1c6 0 10 3 13 8 3-5 7-8 13-8 9 0 17 7 17 17 0 12-10 24-30 38Z"/></svg></button><p class="lo-hint">Tap the heart</p>${gift.sender?`<p class="lo-from">from ${e(gift.sender)}</p>`:''}`;
- $('#storyProgress').innerHTML='';$('#storyAnnouncement').textContent='Someone wrote I love you for you. Tap the heart to open it.';
- lpState={img:loadLoveImage(gift.photos?.[0]?.src||loveSample()).catch(()=>null)};
+ s.innerHTML=`<div class="lo-drift" aria-hidden="true">${drift}</div><p class="lo-kicker">For ${name}</p><h1 class="lo-title" tabindex="-1">${gift.sender?`${e(gift.sender)} wrote`:'Someone wrote'}<br><em>“I love you”</em><br>for you.</h1><p class="lo-sub">Again and again. In ${n} language${n===1?'':'s'}.</p><button type="button" class="lo-heart" data-story="light" id="lightTrigger" aria-label="Open it"><svg viewBox="0 0 64 58" aria-hidden="true"><path d="M32 56C12 42 2 30 2 18 2 8 10 1 19 1c6 0 10 3 13 8 3-5 7-8 13-8 9 0 17 7 17 17 0 12-10 24-30 38Z"/></svg></button><p class="lo-hint">Tap the heart</p>`;
+ $('#storyProgress').innerHTML='';$('#storyAnnouncement').textContent=`${gift.sender||'Someone'} wrote I love you for you. Tap the heart to open it.`;
+ lpState={img:loadLoveImage(lovePhoto(gift)).catch(()=>null)};
 }
 async function openLovePortrait(quick){
  const exp=$('#experience');transitionBusy=true;ensureAudio();startMusic();
@@ -3323,39 +3345,50 @@ async function openLovePortrait(quick){
  exp.classList.add('lit');$('meta[name="theme-color"]').content='#0b0610';
  sceneIndex=1;renderScene();transitionBusy=false;
 }
+const loveCountText=(eng,g)=>{const n=eng.count.toLocaleString('en-IN'),l=loveKeys(g).length,langs=`${l} language${l===1?'':'s'}`;return g.sender?`${g.sender} wrote it ${n} times · ${langs}`:`Written ${n} times · ${langs}`;};
 function lovePlayerHTML(){
- return `<div class="lp" id="lpPlayer" role="region" aria-label="Your portrait, written in I love you"><div class="lp-top"><p class="lp-kicker">I love you</p><p class="lp-count" id="lpCount" aria-live="polite">&nbsp;</p></div><div class="lp-stage"><canvas class="lp-canvas" id="lpCanvas" aria-label="A portrait of ${e(gift.name)} written with the words I love you"></canvas><p class="lp-hint" id="lpHint" hidden>Drag your finger across it ♡</p></div><div class="lp-bottom"><button type="button" class="story-btn lp-next" id="lpNext" data-story="next" hidden>Read what I wrote ♡</button></div><section class="lp-final" id="lpFinal" hidden></section></div>`;
+ return `<div class="lp" id="lpPlayer" role="region" aria-label="Your portrait, written in I love you"><div class="lp-top"><p class="lp-kicker">I love you, <span>${e(gift.name||'you')}</span></p><p class="lp-count" id="lpCount" aria-live="polite">&nbsp;</p></div><div class="lp-stage" id="lpStage"><div class="lp-frame" id="lpFrame"><canvas class="lp-canvas" id="lpCanvas" aria-label="A portrait of ${e(gift.name)} written with the words I love you"></canvas></div></div><p class="lp-hint" id="lpHint" aria-live="polite"></p><div class="lp-bottom"><button type="button" class="story-btn lp-next" id="lpNext" data-story="next" hidden>Read what I wrote ♡</button></div><section class="lp-final" id="lpFinal" hidden></section></div>`;
 }
 async function mountLovePlayer(){
  const exp=$('#experience'),token=experienceToken;
  if($('#lpPlayer')&&lpState?.engine)return lpState.engine;
  $('#lpPlayer')?.remove();exp.insertAdjacentHTML('beforeend',lovePlayerHTML());
- const img=await (lpState?.img||loadLoveImage(gift.photos?.[0]?.src||loveSample()).catch(()=>null));
+ const img=await (lpState?.img||loadLoveImage(lovePhoto(gift)).catch(()=>null));
  if(token!==experienceToken||!$('#lpPlayer'))return null;
- const canvas=$('#lpCanvas');const engine=img&&lovePortrait(canvas,img,gift);
- lpState={...(lpState||{}),img:Promise.resolve(img),engine};
- if(!engine){/* the photo could not be read: show it as it is, still framed by the words */canvas.replaceWith(Object.assign(document.createElement('img'),{className:'lp-canvas lp-fallback',src:img?.src||loveSample(),alt:''}));return null;}
- engine.start();loveBrush(canvas,engine,()=>{$('#lpHint')&&($('#lpHint').hidden=true);if(scenes[sceneIndex]==='portrait')autoAdvance(16000,'portrait');});
+ const stage=$('#lpStage'),fr=$('#lpFrame'),canvas=$('#lpCanvas');
+ const sw=stage.clientWidth,sh=stage.clientHeight,[w,h]=loveFit(img?loveAspect(img):.8,sw,sh);fr.style.width=w+'px';fr.style.height=h+'px';
+ /* fixed numbers, so the move into the ending can animate */
+ stage.style.height=sh+'px';fr.style.marginTop=Math.max(0,(sh-h)/2)+'px';
+ const engine=img&&lovePortrait(canvas,img,gift);
+ lpState={...(lpState||{}),img:Promise.resolve(img),engine,size:[w,h]};
+ if(!engine){/* the photo could not be read: show it as it is */canvas.replaceWith(Object.assign(document.createElement('img'),{className:'lp-canvas lp-fallback',src:img?.src||loveSample(),alt:''}));return null;}
+ engine.start();loveBrush(canvas,engine,()=>{if(scenes[sceneIndex]==='portrait')autoAdvance(20000,'portrait');});
  return engine;
 }
 async function renderLovePortrait(s){
  s.className='story-scene love-portrait-scene';s.innerHTML=`<h1 class="sr-only" tabindex="-1">A portrait of ${e(gift.name)}, written in I love you</h1>`;
  const token=experienceToken,engine=await mountLovePlayer();
  if(token!==experienceToken)return;
- const count=$('#lpCount'),next=$('#lpNext'),hint=$('#lpHint'),n=loveKeys(gift).length;
+ const count=$('#lpCount'),next=$('#lpNext'),hint=$('#lpHint');
  if(!engine){next.hidden=false;autoAdvance(6000,'portrait');return;}
- const fmt=v=>v.toLocaleString('en-IN');
- engine.reveal(3400,v=>{count.textContent=fmt(v)+' times';},()=>{
-  if(token!==experienceToken)return;
-  count.textContent=`${fmt(engine.count)} times · in ${n} language${n===1?'':'s'}`;chime('wish');buzz(12);
-  loveSweep($('#lpCanvas'),engine,2600,()=>{if(token!==experienceToken)return;hint.hidden=false;next.hidden=false;autoAdvance(16000,'portrait');});
+ const live=()=>token===experienceToken&&scenes[sceneIndex]==='portrait';
+ engine.reveal(3000,v=>{count.textContent=v.toLocaleString('en-IN')+' times';},()=>{
+  if(!live())return;count.textContent=loveCountText(engine,gift);chime('wish');buzz(12);
+  engine.highlight(1500,()=>{
+   if(!live())return;
+   if(engine.hidden)hint.innerHTML=`<b>“${e(engine.secret)}”</b> is hidden ${engine.hidden} time${engine.hidden===1?'':'s'} in there ♡`;
+   setTimeout(()=>{if(!live())return;loveSweep($('#lpCanvas'),engine,2400,()=>{if(!live())return;hint.innerHTML=`${engine.hidden?`<b>“${e(engine.secret)}”</b> is hidden ${engine.hidden} time${engine.hidden===1?'':'s'} ♡<br>`:''}Now colour it in with your finger`;next.hidden=false;autoAdvance(20000,'portrait');});},reducedMotion?0:700);
+  });
  });
 }
 async function renderLoveFinale(s){
  s.className='story-scene celebration-scene love-final-scene';s.innerHTML='<h1 class="sr-only" tabindex="-1">My note to you</h1>';
  const token=experienceToken,engine=await mountLovePlayer();if(token!==experienceToken)return;
- const p=$('#lpPlayer');p.classList.add('is-final');$('#lpNext').hidden=true;$('#lpHint').hidden=true;
- if(engine){if(!engine.coloured)engine.colourAll(1800);$('#lpCount').textContent=`${engine.count.toLocaleString('en-IN')} times · in ${loveKeys(gift).length} languages`;}
+ const p=$('#lpPlayer'),fr=$('#lpFrame'),stage=$('#lpStage'),[w,h]=lpState?.size||[fr.clientWidth,fr.clientHeight];
+ $('#lpNext').hidden=true;$('#lpHint').textContent='';
+ /* the same portrait, smaller: scaled as a whole, so it never changes shape */
+ const k=Math.min(1,(innerHeight*.4)/h);p.classList.add('is-final');stage.style.height=Math.ceil(h*k)+'px';fr.style.marginTop='0px';fr.style.transform=`scale(${k})`;
+ if(engine){if(!engine.coloured)engine.colourAll(1800);$('#lpCount').textContent=loveCountText(engine,gift);}
  const note=String(gift.message||'').trim()||personalize(LOVE_NOTES[0],gift);
  $('#lpFinal').innerHTML=`<p class="lp-dear">Dear ${e(gift.name)},</p><p class="lp-note">${e(note).replace(/\n/g,'<br>')}</p>${gift.sender?`<p class="lp-sign">— ${e(gift.sender)}</p>`:''}<div class="lp-actions"><button type="button" class="story-btn" data-story="next">Send a little reply ♡</button><button type="button" class="lp-save" data-v3="love-card">Save the portrait</button><button type="button" class="lp-again" data-story="replay">↻ Watch again</button></div>`;
  $('#lpFinal').hidden=false;
@@ -3371,16 +3404,17 @@ async function saveLoveCard(button){
  if(button.disabled)return;button.disabled=true;const label=button.textContent;button.textContent='Making your picture…';
  try{
   await document.fonts?.load('80px "Great Vibes"').catch(()=>{});
-  const img=await (lpState?.img||loadLoveImage(gift.photos?.[0]?.src||loveSample()));if(!img)throw new Error('no photo');
+  const img=await (lpState?.img||loadLoveImage(lovePhoto(gift)));if(!img)throw new Error('no photo');
   const W=1080,H=1920,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
   x.fillStyle='#0b0610';x.fillRect(0,0,W,H);
-  const pc=document.createElement('canvas'),eng=lovePortrait(pc,img,gift,{w:960,h:1300,dpr:1,fine:true});if(!eng)throw new Error('unreadable');
-  eng.reveal(0);eng.colourAll(0);eng.draw();eng.destroy();
-  x.drawImage(pc,60,300,960,1300);
-  const rose=x.createLinearGradient(0,120,0,260);rose.addColorStop(0,'#ffe3ec');rose.addColorStop(1,'#ff7aa5');
-  x.textAlign='center';x.fillStyle=rose;x.font='150px "Great Vibes", Georgia, serif';x.fillText('I love you',W/2,230);
-  x.fillStyle='#f6dce6';x.font='italic 44px Georgia, serif';x.fillText(`for ${String(gift.name||'').slice(0,28)}`,W/2,1690);
-  x.font='32px system-ui, sans-serif';x.fillStyle='#c79aac';x.fillText(`written ${eng.count.toLocaleString('en-IN')} times, in ${loveKeys(gift).length} languages`,W/2,1752);
+  const [pw,ph]=loveFit(loveAspect(img),940,1240),pc=document.createElement('canvas'),eng=lovePortrait(pc,img,gift,{w:pw,h:ph,dpr:1,fine:true});if(!eng)throw new Error('unreadable');
+  eng.reveal(0);eng.highlight(0);eng.colourAll(0);eng.draw();eng.destroy();
+  const top=330+(1240-ph)/2;x.drawImage(pc,(W-pw)/2,top,pw,ph);
+  const title=`I love you, ${String(gift.name||'').trim()||'you'}`;let size=130;x.font=`${size}px "Great Vibes", Georgia, serif`;while(x.measureText(title).width>W-120&&size>60){size-=6;x.font=`${size}px "Great Vibes", Georgia, serif`;}
+  const rose=x.createLinearGradient(0,120,0,280);rose.addColorStop(0,'#ffe3ec');rose.addColorStop(1,'#ff7aa5');
+  x.textAlign='center';x.fillStyle=rose;x.fillText(title,W/2,240);
+  x.font='italic 40px Georgia, serif';x.fillStyle='#f6dce6';x.fillText(loveCountText(eng,gift),W/2,1680);
+  if(eng.hidden){x.font='30px system-ui, sans-serif';x.fillStyle='#d9a3b6';x.fillText(`and “${eng.secret}”, hidden ${eng.hidden} times`,W/2,1740);}
   x.fillStyle='#8f6b7b';x.font='600 26px system-ui, sans-serif';x.fillText('MADE WITH KHOLONA.IN',W/2,H-70);
   const blob=await new Promise(r=>c.toBlob(r,'image/png'));if(!blob)throw new Error('No image');
   const file=new File([blob],'i-love-you.png',{type:'image/png'});track('story_card_saved',{kind:'iloveyou'});
@@ -3404,7 +3438,7 @@ function loveBuilderHTML(){
   :`<button type="button" class="lb-drop" data-lb="photo"><span class="lb-drop-icon" aria-hidden="true">📷</span><b>Choose their photo</b><small>Face close up · plain background · good light</small></button>`}</div>
  <div class="wb-card"><h3 class="wb-step"><span>3</span>“I love you” in… <small>Tap to choose</small></h3>
   <div class="wb-chips small" id="lbLangs">${Object.entries(LOVE_WORDS).map(([k,[n]])=>chip(e(n),`data-lb="lang" data-key="${k}" aria-pressed="${keys.includes(k)}"`,keys.includes(k))).join('')}</div>
-  <label><small>A pet name to hide among the words <i>optional</i></small><input class="text-input" id="lbPet" maxlength="20" autocomplete="off" placeholder="e.g. Babu" value="${e(d.petName||'')}"></label></div>
+  <label><small>A pet name to hide in the words <i>optional · it lights up for them. Without one, we hide their name</i></small><input class="text-input" id="lbPet" maxlength="20" autocomplete="off" placeholder="e.g. Babu" value="${e(d.petName||'')}"></label></div>
  <div class="wb-card"><h3 class="wb-step"><span>4</span>A few words <small>Optional</small></h3>
   <label><small>Your note</small><textarea class="text-area" id="lbNote" maxlength="600" rows="3" placeholder="${e(personalize(LOVE_NOTES[0],{name:String(d.name||'').trim()||'you'}))}">${e(d.message||'')}</textarea></label>
   <div class="wb-chips small">${LOVE_NOTES.map((t,k)=>chip(['Never enough','Every language','Made of love'][k],`data-lb="note" data-i="${k}"`)).join('')}</div>
@@ -3414,7 +3448,7 @@ function loveBuilderHTML(){
 async function drawLoveBuilderPortrait(){
  lbPortrait?.destroy();lbPortrait=null;const canvas=$('#lbCanvas'),src=draft.photos?.[0]?.src;if(!canvas||!src)return;
  const g=sanitizeGift({...draft,occasion:'iloveyou'},false);
- try{const img=await loadLoveImage(src);if(canvas!==$('#lbCanvas'))return;const eng=lovePortrait(canvas,img,g,{brush:48});if(!eng)return;lbPortrait=eng;eng.start();eng.reveal(reducedMotion?0:1400);loveBrush(canvas,eng);}
+ try{const img=await loadLoveImage(src);if(canvas!==$('#lbCanvas'))return;canvas.parentElement.style.aspectRatio=String(loveAspect(img));await new Promise(r=>requestAnimationFrame(r));const eng=lovePortrait(canvas,img,g,{brush:44});if(!eng)return;lbPortrait=eng;eng.start();eng.reveal(reducedMotion?0:1200,null,()=>eng.highlight(reducedMotion?0:900));loveBrush(canvas,eng);}
  catch{toast('That photo could not be shown. Try another one.');}
 }
 function renderLoveBuilder(){
@@ -3438,7 +3472,7 @@ function wireLoveBuilder(box){
  box.addEventListener('change',ev=>{if(ev.target.id==='lbFile'){ev.stopPropagation();addLovePhoto(ev.target.files?.[0]);ev.target.value='';}});
  box.addEventListener('input',ev=>{
   const t=ev.target,d=draft;if(t.id==='lbFile')return;
-  if(t.id==='lbName'){d.name=t.value;const r=$('#recipientName');if(r)r.value=t.value;makerStep('l_name');const help=$('#loveBuilder .lb-stage+.wb-help');if(help)help.textContent=`Drag your finger over it. This is what ${t.value.trim()||'they'} will see.`;}
+  if(t.id==='lbName'){d.name=t.value;if(!String(d.petName||'').trim()){clearTimeout(lbRedraw);lbRedraw=setTimeout(drawLoveBuilderPortrait,600);}const r=$('#recipientName');if(r)r.value=t.value;makerStep('l_name');const help=$('#loveBuilder .lb-stage+.wb-help');if(help)help.textContent=`Drag your finger over it. This is what ${t.value.trim()||'they'} will see.`;}
   else if(t.id==='lbPet'){d.petName=t.value;clearTimeout(lbRedraw);lbRedraw=setTimeout(drawLoveBuilderPortrait,500);}
   else if(t.id==='lbNote'){d.message=t.value;makerStep('l_note');}
   else if(t.id==='lbSender')d.sender=t.value;

@@ -186,15 +186,15 @@ palettes, Hindi wording.
 
 Their photo, written using only “I love you” in 11 Indian languages. The recipient watches the words become their face,
 then paints the photo’s real colours back in with a finger. It lives at `/for/i-love-you` and under **New** at the top of
-the home page's gift grid. The internal key is `iloveyou`. It is our own build, inspired by a text-portrait idea; no outside code or assets.
+the home page's gift grid, as a regular gift card. The internal key is `iloveyou`. It is our own build, inspired by a text-portrait idea; no outside code or assets.
 
 ### What they see
 
 | Step | What happens |
 |---|---|
-| Opening | A dark night screen, “I love you” in many scripts drifting up, “For Riya · Someone wrote *“I love you”* for you. Again and again. In 11 languages.” and one beating heart. **One tap** opens it (no press and hold). |
-| Portrait | The words write themselves across the screen in about 3 seconds while a counter runs (“898 times · in 11 languages”). Each word is a stencil: the photo shows through every letter, in a rose-tinted black and white. A guided sweep shows the colour brush, then “Drag your finger across it ♡”. Where the finger goes the words take the photo's real colours, then fade back slowly. |
-| Ending | The whole portrait turns to colour, then “*Dear Riya,*”, the note and the sign-off, plus **Send a little reply**, **Save the portrait** (a 1080×1920 picture for the phone or story, made on the device) and **Watch again**. |
+| Opening | A dark night screen, “I love you” in many scripts drifting up: “For Riya · **Aditya wrote** *“I love you”* for you. Again and again. In 11 languages.” and one beating heart. **One tap** opens it. |
+| Portrait | “*I love you, Riya*” at the top. The words write themselves from top to bottom in about 3 seconds, with a soft glow where the pen is and a running count, ending as “Aditya wrote it 592 times · 11 languages”. Each word is a stencil of the photo, over a faint ghost of the photo, so the face reads as a whole. Then the **pet name** (or their name, if there is none) lights up in pink wherever it is hidden: “*“Babu” is hidden 14 times*”. A glowing fingertip draws one loop to show the brush. Where their finger goes, the words take the photo's real colours, a little richer than the photo, and stay coloured. |
+| Ending | The same portrait, scaled down smoothly (never reshaped), turns fully to colour; then “*Dear Riya,*”, the note and the sign-off, **Send a little reply**, **Save the portrait** (a 1080×1920 picture titled “I love you, Riya”, made on the device) and **Watch again**. |
 | Reply | The usual reactions, with I love you replies. |
 
 ### What the maker does (under a minute)
@@ -205,6 +205,11 @@ the home page's gift grid. The internal key is `iloveyou`. It is our own build, 
 4. **A note** (optional), with three ready-made ones, and the sign-off.
 
 A name and a photo are all it needs. If either is missing, the message appears in place and the field is focused.
+
+The frame keeps the photo's shape (between 3:5 and 4:5; a square or wide photo is trimmed at the sides so the face stays
+big), in the gift, the maker preview and the saved picture alike. Every part of the photo keeps some light (a floor plus
+auto levels), so the words stay readable on black hair, a dark room or a black background. Tested with a real portrait,
+the same portrait in low light, on a black backdrop and on a white backdrop.
 
 Data (validated on the server in `lib/gifts.ts`): `words` (up to 16 known language keys) and `petName` (≤ 20). The photo
 is the gift's first photo (`photos[0]`). The sample uses `public/legacy/love-sample.jpg`, an illustration rather than a

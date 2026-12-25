@@ -394,7 +394,8 @@ try {
     const all = Object.fromEntries([...first, ...second].map((r, i) => [['birthday', 'love', 'apology', 'proposal', 'anniversary', 'thanks', 'congratulations', 'missyou', 'wedding', 'iloveyou'][i], r]));
     // the I love you portrait: the words wrote their face (counted), and the ending keeps the portrait as a picture
     assert.ok([...all.iloveyou.seen].some(c => c.includes('love-portrait-scene')), 'iloveyou: played the portrait');
-    assert.match(await all.iloveyou.pg.locator('#lpCount').innerText(), /^\d[\d,]* times · in 11 languages$/i);
+    assert.match(await all.iloveyou.pg.locator('#lpCount').innerText(), /^Aditya wrote it \d[\d,]* times · 11 languages$/i, 'the count names who wrote it');
+    assert.match(await all.iloveyou.pg.locator('.lp-kicker').innerText(), /I love you, Riya/i, 'the portrait is addressed to them');
     assert.equal(await all.iloveyou.pg.locator('[data-v3="love-card"]').count(), 1, 'the ending offers to save the portrait');
     // the wedding invite: the curtain, the names in gold with a countdown, every function with maps and calendar, and the story card
     assert.ok([...all.wedding.seen].some(c => c.includes('invite-scene')), 'wedding: played the poster pages');
