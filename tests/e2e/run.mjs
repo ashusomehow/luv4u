@@ -89,9 +89,9 @@ try {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, userAgent: NORMAL_UA });
   const page = await ctx.newPage(); page.setDefaultTimeout(15000); watch(page, 'creator');
   await page.goto(APP + '/', { waitUntil: 'load' }); await page.waitForSelector('#homeView');
-  assert.equal(await page.locator('.occasion-grid .occasion-card').count(), 8, 'eight gift cards');
+  assert.equal(await page.locator('.occasion-grid .occasion-card').count(), 9, 'nine gift cards');
+  assert.deepEqual(await page.locator('.occasion-grid .occasion-card').evaluateAll(els => els.slice(0, 3).map(el => el.dataset.occasion)), ['birthday', 'iloveyou', 'apology'], 'birthday, the portrait and sorry first');
   assert.equal(await page.locator('.bigday-row .occasion-card[data-occasion="wedding"]').count(), 1, 'and the wedding invite under Big days');
-  assert.equal(await page.locator('.newgift-row .occasion-card[data-occasion="iloveyou"]').count(), 1, 'and the I love you portrait under New');
   await page.goto(APP + '/for/miss-you', { waitUntil: 'load' }); await page.waitForTimeout(800);
   assert.match(await page.title(), /Miss You Website/);
 
