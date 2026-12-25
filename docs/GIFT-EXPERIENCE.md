@@ -185,8 +185,8 @@ palettes, Hindi wording.
 ## The I love you portrait
 
 Their photo, written using only “I love you” in 11 Indian languages. The recipient watches the words become their face,
-then paints the photo’s real colours back in with a finger. It lives at `/for/i-love-you` and under **New** at the top of
-the home page's gift grid, as a regular gift card. The internal key is `iloveyou`. It is our own build, inspired by a text-portrait idea; no outside code or assets.
+then paints the photo’s real colours back in with a finger. It lives at `/for/i-love-you` and second in the home page's gift grid
+(three to a row: Birthday, I love you, Sorry first). The internal key is `iloveyou`. It is our own build, inspired by a text-portrait idea; no outside code or assets.
 
 ### What they see
 
