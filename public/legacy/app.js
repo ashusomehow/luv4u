@@ -3219,6 +3219,7 @@ function loadLoveImage(src){
 }
 /* The photo keeps its own shape between 3:5 and about 4:5 (a square or wide photo is trimmed at the sides, which keeps
    the face big); the frame is fitted inside whatever space there is. */
+const erf=x=>{const t=1/(1+.3275911*Math.abs(x)),y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return x<0?-y:y;};
 const loveAspect=img=>Math.min(.85,Math.max(.6,img.naturalWidth/img.naturalHeight));
 const loveFit=(aspect,maxW,maxH)=>{let w=maxW,h=w/aspect;if(h>maxH){h=maxH;w=h*aspect;}return [Math.max(80,Math.floor(w)),Math.max(100,Math.floor(h))];};
 /* The word hidden among the "I love you"s: their pet name, else their name. */
@@ -3256,12 +3257,15 @@ function lovePortrait(canvas,img,g,opts={}){
  const width=t=>widths[t]??(widths[t]=kx.measureText(t).width);
  for(let y=line/2;y<H+line;y+=line){let x=-rand()*font*4;while(x<W){const special=secret&&rand()<.028,text=special?secret:LOVE_WORDS[keys[(rand()*keys.length)|0]][1],w=width(text);words.push({text,x,y,w,special,order:y/H+rand()*.1});x+=w+gap;}}
  words.sort((a,b)=>a.order-b.order);
+ const rows=[];for(const wd of words){const ri=Math.round((wd.y-line/2)/line);(rows[ri]||(rows[ri]=[])).push(wd);}rows.forEach(r=>r.sort((p,q)=>p.x-q.x));
  const specials=words.filter(w=>w.special&&w.x>-w.w*.5&&w.x+w.w<W+w.w*.5&&w.y>0&&w.y<H);
  const BG=opts.bg||'#0b0610';
  const [baseC,bx]=mk(),[colText,tx]=mk(),[paintC,pc]=mk(),[tmpC,qx]=mk();
  const compose=(o,photo,upto=H)=>{o.globalCompositeOperation='source-over';o.clearRect(0,0,W,H);o.drawImage(maskC,0,0);o.globalCompositeOperation='source-in';o.drawImage(photo,0,0);o.globalCompositeOperation='destination-over';o.globalAlpha=.22;const lim=Math.max(1,Math.min(H,Math.round(upto)));o.drawImage(photo,0,0,W,lim,0,0,W,lim);o.globalAlpha=1;o.fillStyle=BG;o.fillRect(0,0,W,H);o.globalCompositeOperation='source-over';};
  const mark=(o,wd)=>{o.save();o.font=FONT;o.textBaseline='middle';o.shadowColor='#ff3d7f';o.shadowBlur=5*dpr;o.fillStyle='#ff9fbd';o.fillText(wd.text,wd.x,wd.y);o.restore();};
- let drawn=0,raf=0,alive=true,coloured=false,brush=null,painted=false,guide=false,front=null;
+ let drawn=0,raf=0,alive=true,coloured=false,brush=null,painted=false,guide=false,front=null,lensK=0,lensAt=null,lensOff=0;
+ /* the photo's colour under a point, lifted a little so a raised word glows */
+ const colourAt=(x,y)=>{const i=((Math.max(0,Math.min(H-1,y|0)))*W+Math.max(0,Math.min(W-1,x|0)))*4;return [Math.min(255,c[i]*1.15+30)|0,Math.min(255,c[i+1]*1.15+22)|0,Math.min(255,c[i+2]*1.15+28)|0];};
  const R=(opts.brush||56)*dpr;
  const frame=()=>{
   if(!alive)return;
@@ -3270,6 +3274,29 @@ function lovePortrait(canvas,img,g,opts={}){
   ctx.drawImage(baseC,0,0);
   if(painted&&!coloured){qx.globalCompositeOperation='source-over';qx.clearRect(0,0,W,H);qx.drawImage(paintC,0,0);qx.globalCompositeOperation='source-in';qx.drawImage(colText,0,0);ctx.drawImage(tmpC,0,0);}
   if(front!==null){const y=front*H,gr=ctx.createLinearGradient(0,y-line*5,0,y+line);gr.addColorStop(0,'rgba(255,122,165,0)');gr.addColorStop(.8,'rgba(255,150,190,.28)');gr.addColorStop(1,'rgba(255,122,165,0)');ctx.fillStyle=gr;ctx.fillRect(0,y-line*5,W,line*6);}
+  /* The Dock: the row of words under the pointer magnifies like the Mac Dock. Words grow upward from their line and push
+     their neighbours aside (each word's place is the integral of the zoom, so they never overlap), while the row's ends
+     stay pinned to the frame. Between two rows, both share the effect, so moving up and down stays smooth. */
+  lensK+=((brush?1:0)-lensK)*.2;if(brush)lensAt={x:brush.x,y:brush.y-lensOff*dpr};
+  if(lensK>.02&&lensAt){
+   const lx=lensAt.x,ly=lensAt.y,sg=46*dpr,SP=.8862*sg,r0=Math.floor((ly-line/2)/line);
+   ctx.save();ctx.font=FONT;ctx.textAlign='center';ctx.textBaseline='middle';
+   for(const ri of [r0,r0+1].sort((p,q)=>Math.abs(line/2+q*line-ly)-Math.abs(line/2+p*line-ly))){
+    const row=rows[ri];if(!row)continue;
+    const ry=line/2+ri*line,wv=Math.max(0,1-Math.abs(ry-ly)/line),sm=wv*wv*(3-2*wv),amp=2*sm*sm*lensK;if(amp<.02)continue;
+    const F=u=>u+amp*SP*erf(u/sg),kR=(W-lx)/Math.max(1,F(W-lx)),kL=lx/Math.max(1,F(lx));
+    ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=Math.min(1,amp*1.4);ctx.fillStyle=BG;ctx.fillRect(0,ry-line*.55,W,line*1.1);
+    const placed=row.map(wd=>{const u=wd.x+wd.w/2-lx,k=u>0?kR:kL,sc=(1+amp*Math.exp(-u*u/(sg*sg)))*k;return {wd,x:lx+F(u)*k,sc};}).sort((p,q)=>p.sc-q.sc);
+    for(const {wd,x,sc} of placed){
+     const y=ry-(sc-1)*line*.5,t=Math.max(0,Math.min(1,(sc-1)*1.6)),[r,g,b]=colourAt(wd.x+wd.w/2,wd.y),mi=((Math.max(0,Math.min(H-1,wd.y|0)))*W+Math.max(0,Math.min(W-1,(wd.x+wd.w/2)|0)))*4;
+     ctx.setTransform(sc,0,0,sc,x,y);ctx.globalAlpha=1;
+     if(sc>1.08){ctx.fillStyle='rgba(11,6,16,.9)';ctx.fillRect(-wd.w/2-gap*.3,-line*.5,wd.w+gap*.6,line);ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillText(wd.text,0,dpr*1.2/sc);}
+     ctx.fillStyle=wd.special?'#ff9fbd':`rgb(${(m[mi]+(r-m[mi])*t)|0},${(m[mi+1]+(g-m[mi+1])*t)|0},${(m[mi+2]+(b-m[mi+2])*t)|0})`;
+     ctx.fillText(wd.text,0,0);
+    }
+   }
+   ctx.restore();
+  }
   if(brush&&!guide){const gl=ctx.createRadialGradient(brush.x,brush.y,0,brush.x,brush.y,R*.7);gl.addColorStop(0,'rgba(255,170,200,.22)');gl.addColorStop(1,'rgba(255,122,165,0)');ctx.fillStyle=gl;ctx.fillRect(brush.x-R,brush.y-R,R*2,R*2);}
   if(brush&&guide){ctx.save();ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=2.5*dpr;ctx.shadowColor='#ff7aa5';ctx.shadowBlur=14*dpr;ctx.beginPath();ctx.arc(brush.x,brush.y,15*dpr,0,7);ctx.stroke();ctx.fillStyle='rgba(255,255,255,.9)';ctx.beginPath();ctx.arc(brush.x,brush.y,5*dpr,0,7);ctx.fill();ctx.restore();}
   raf=requestAnimationFrame(frame);
@@ -3300,6 +3327,8 @@ function lovePortrait(canvas,img,g,opts={}){
    const step=()=>{if(!alive)return;const k=reducedMotion||ms<=0?1:Math.min(1,(performance.now()-t0)/ms);bx.globalAlpha=1;bx.drawImage(fromC,0,0);bx.globalAlpha=k;bx.drawImage(colText,0,0);bx.globalAlpha=1;if(k<1)requestAnimationFrame(step);};step();
   },
   brush(x,y){brush=x===null?null:{x:x*dpr,y:y*dpr};},
+  /* on a phone the lens sits above the finger, so the finger does not hide it */
+  lensAbove(px){lensOff=px;},
   guide(on){guide=!!on;if(!on)brush=null;},
   start(){if(!raf)raf=requestAnimationFrame(frame);},
   stop(){cancelAnimationFrame(raf);raf=0;},
@@ -3313,8 +3342,8 @@ function lovePortrait(canvas,img,g,opts={}){
 function loveBrush(canvas,engine,onTouch){
  const pos=ev=>{const r=canvas.getBoundingClientRect(),k=canvas.clientWidth/(r.width||1);return [(ev.clientX-r.left)*k,(ev.clientY-r.top)*k];};
  let down=false;
- canvas.addEventListener('pointerdown',ev=>{down=true;engine.guide(false);canvas.setPointerCapture?.(ev.pointerId);engine.brush(...pos(ev));onTouch?.();});
- canvas.addEventListener('pointermove',ev=>{if(down||ev.pointerType==='mouse'){engine.guide(false);engine.brush(...pos(ev));onTouch?.();}});
+ canvas.addEventListener('pointerdown',ev=>{down=true;engine.guide(false);engine.lensAbove(ev.pointerType==='touch'?46:0);canvas.setPointerCapture?.(ev.pointerId);engine.brush(...pos(ev));onTouch?.();});
+ canvas.addEventListener('pointermove',ev=>{if(down||ev.pointerType==='mouse'){engine.guide(false);if(ev.pointerType==='mouse')engine.lensAbove(0);engine.brush(...pos(ev));onTouch?.();}});
  const up=()=>{down=false;engine.brush(null,null);};
  canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);canvas.addEventListener('pointerleave',up);
 }
