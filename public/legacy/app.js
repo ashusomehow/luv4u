@@ -148,6 +148,20 @@ const OCCASIONS = {
   finalTitle:'We can’t wait to<br><em>celebrate with you.</em>',noteLabel:'A note from the families',extras:'The envelope, marigold curtains, your names in gold, a countdown, every function with maps and a story card are already included.',
   detailTitle:'Functions & families',share:'our wedding invite',cta:'Make our wedding invite',
   seo:'Create a digital wedding invitation: a wax-sealed envelope from your families, story pages for Haldi, Mehendi, Sangeet and the wedding with Google Maps and calendar, Hindi wedding music, and a personal link for every guest.'
+ },
+ iloveyou: {
+  slug:'i-love-you',label:'I love you portrait',short:'I love you',symbol:'♥',art:'hearts',vibe:'Romantic',group:'love',
+  description:'Their photo, written only with “I love you” in 11 Indian languages. They watch the words become their face, then paint its colours back with a finger.',
+  whisper:'Said in every language, until it became them.',
+  title:'Their face, written in<br><em>“I love you.”</em>',intro:'Their name and one photo. We write their portrait with “I love you” in 11 languages.',
+  greeting:'I love you,',eyebrow:'Written just for you',portrait:'I LOVE YOU, IN EVERY LANGUAGE',
+  opening:'Someone wrote<br><em>“I love you”</em> for you.',welcome:'Again and again, in every language, until the words became you.',
+  path:['Someone wrote “I love you” for you','The words become their face','A finger paints their colours back','Your note, and a picture to keep'],
+  fallback:'I could say it every day for the rest of my life, and it still would not be enough. I love you. ♡',
+  finish:'Made of love, every single bit of you.',
+  finalTitle:'Made of love.<br><em>Every bit of you.</em>',noteLabel:'A note with your portrait',extras:'The portrait in 11 languages, the colour brush, your note and a picture to keep are already included.',
+  detailTitle:'Photo & languages',share:'your I love you portrait',cta:'Make their portrait',
+  seo:'Make an “I love you” portrait: upload their photo and it is rewritten with “I love you” in Hindi, Bengali, Tamil, Telugu, Marathi and more. They watch their face appear and colour it in with a finger.'
  }
 };
 const occasionOf = value => OCCASIONS[occasionKey(value)];
@@ -183,7 +197,7 @@ let homeOccasion='love',journeyReply='',proposalAnswer='',forgiven=false,noDodge
 let backendOccasions=['birthday'];
 const occasionDrafts=new Map();
 
-const emptyDraft = () => ({occasion:'birthday',proposalKind:'relationship',proposalQuestion:'',reasons:[],character:'teddy',coupons:[],forgiveQuestion:'',partner:'',family1:'',family2:'',families:'',city:'',weddingDate:'',events:[],hashtag:'',blessing:'shubh',groomFirst:false,birthDate:'',ageCandles:false,topTrait:'',mostPlayed:'',togetherSince:'',milestone:'',reunionMessage:'',name:'',vibe:'Cute',message:'',sender:'',photos:[],memories:[],voice:'',voiceName:'',music:'none',musicSrc:'',musicName:'',volume:.24,branch:false,motion:true,sharePreview:true,replyPhone:'',quizQuestion:'',quizAnswer:'',quizOptions:[],fun:'none',funMessage:'',finalMessage:'',finalUrl:''});
+const emptyDraft = () => ({occasion:'birthday',proposalKind:'relationship',proposalQuestion:'',reasons:[],character:'teddy',coupons:[],forgiveQuestion:'',words:[],petName:'',partner:'',family1:'',family2:'',families:'',city:'',weddingDate:'',events:[],hashtag:'',blessing:'shubh',groomFirst:false,birthDate:'',ageCandles:false,topTrait:'',mostPlayed:'',togetherSince:'',milestone:'',reunionMessage:'',name:'',vibe:'Cute',message:'',sender:'',photos:[],memories:[],voice:'',voiceName:'',music:'none',musicSrc:'',musicName:'',volume:.24,branch:false,motion:true,sharePreview:true,replyPhone:'',quizQuestion:'',quizAnswer:'',quizOptions:[],fun:'none',funMessage:'',finalMessage:'',finalUrl:''});
 let draft=emptyDraft(), currentView='home', publishedGift=null, publishedURL='', previewReturn='creator', gift=null, scenes=[], sceneIndex=0, transitionBusy=false, experienceToken=0, saveTimer, toastTimer, localStorageOkay=true, photoBusy=false;
 let micStream=null, micFrame=null, micTimeout=null, mediaRecorder=null, recordedChunks=[], recordInterval=null, recordingSeconds=0, recordingGeneration=0;
 let musicAudio=null, audioContext=null, masterGain=null, melodyTimer=null, melodyVoices=[], soundMuted=false, musicDucked=false, scratchCleanup=null, confettiFrame=null, voiceWasMusicPlaying=false, activeAudioNodes=new Set();
@@ -646,6 +660,7 @@ function sanitizeGift(d,needName=true){const x=sanitizeGiftV1(d,needName);x.vers
   x.blessing=Object.hasOwn(W_BLESSINGS,d.blessing)?d.blessing:'shubh';x.groomFirst=d.groomFirst===true;
   x.fun='none';x.vibe='Elegant';
  }
+ if(x.occasion==='iloveyou'){x.words=(Array.isArray(d.words)?d.words:[]).filter(k=>typeof k==='string'&&Object.hasOwn(LOVE_WORDS,k)).slice(0,16);x.petName=cleanText(d.petName,20).trim();x.fun='none';}
  if(x.occasion!=='birthday')x.branch=false;
  return x;}
 function safeMedia(value,kind){const s=String(value||'');if(kind==='image'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s)&&s.length<1_350_000)return s;if(kind==='audio'&&/^data:audio\/[A-Za-z0-9.+-]+(?:;codecs=[A-Za-z0-9.,-]+)?;base64,[A-Za-z0-9+/=]+$/.test(s)&&s.length<4_200_000)return s;return safeWebURL(s);}
@@ -685,7 +700,7 @@ async function openCreator(key='birthday'){
 const STEP_COUNT=1;
 let noteOpenedOnce=false;
 /* Saving is free and the next screen is the preview, so the button says that. */
-const createLabel=()=>editing?.mode==='hosted'?(wedOn()?'Save invite changes ':'Save gift changes ')+icon('heart'):wedOn()?'Create our invite '+icon('arrow'):paymentsRequired?'Create & preview '+icon('arrow'):'Create My Gift '+icon('spark');
+const createLabel=()=>editing?.mode==='hosted'?(wedOn()?'Save invite changes ':'Save gift changes ')+icon('heart'):wedOn()?'Create our invite '+icon('arrow'):loveOn()?'Create their portrait '+icon('arrow'):paymentsRequired?'Create & preview '+icon('arrow'):'Create My Gift '+icon('spark');
 const moodLines={Romantic:'Rose & candlelight',Cute:'Soft pink',Funny:'Warm amber',Emotional:'Quiet dusk',Crazy:'Bold terracotta',Elegant:'Muted gold'};
 const moodLine=()=>occasionKey(draft)==='birthday'?THEMES[draft.vibe].line:moodLines[draft.vibe]||'';
 function setStep(step,focus=true){
@@ -705,7 +720,7 @@ function setStep(step,focus=true){
  else{const target=step===1?$('#touchesEditor'):$('#moreOptions');target?.scrollIntoView({behavior:reducedMotion?'auto':'smooth',block:'start'});}
 }
 /* "Next" no longer exists: the only way forward is to create the gift. */
-function advanceWizard(){if(wedOn()){if(weddingReady()){stopPreviewAudio();publishGift();}return;}if(!draft.name.trim()){setStep(0,true);validateForm();return;}stopPreviewAudio();publishGift();}
+function advanceWizard(){if(wedOn()||loveOn()){if(wedOn()?weddingReady():loveReady()){stopPreviewAudio();publishGift();}return;}if(!draft.name.trim()){setStep(0,true);validateForm();return;}stopPreviewAudio();publishGift();}
 let statusTimer=0;
 /* ---- Smart default: a ready-made note, written for this person, that you can see, shuffle and edit. ----
    It follows the name and the mood until the sender writes their own words. */
@@ -736,7 +751,7 @@ function prefillSender(){
 }
 /* Photos and a voice note change how a gift feels more than anything else. They sit open on the page, and when neither is added a short,
    skippable card says so right above the button: leaving them out is a visible choice, not a missed step. */
-function renderMediaNudge(){const n=$('#dockNudge');if(!n)return;n.hidden=wedOn()||!(draft.name.trim()&&!draft.photos.length&&!draft.voice);}
+function renderMediaNudge(){const n=$('#dockNudge');if(!n)return;n.hidden=wedOn()||loveOn()||!(draft.name.trim()&&!draft.photos.length&&!draft.voice);}
 /* A plain status on each of the three "make it yours" sections, so nothing is hidden behind a fold without saying so. */
 function renderMediaStatus(){
  const ta=$('#personalMessage'),own=ta&&ta.value.trim()&&ta.value!==getTemplateState(ta).owned;
@@ -759,7 +774,7 @@ function skipTouches(){stopPreviewAudio();}
 /* Compact live card on the words & photos step; phones only (desktop has the side preview). Kept off step 1 so the name field never jumps while typing. */
 function updateMiniPreview(){const box=$('#miniPreview');if(box)box.hidden=true;/* the note and the dock already show it, and a card here would shift the name field */}
 
-function validateForm(){if(wedOn())return weddingReady();if(!draft.name.trim())setStep(0,false);for(const id of ['voiceUrl','musicUrl','finalUrl']){const input=$('#'+id);if(input.value.trim()&&!safeWebURL(input.value)){setStep(1,false);}}return validateFormV1();}
+function validateForm(){if(wedOn())return weddingReady();if(loveOn())return loveReady();if(!draft.name.trim())setStep(0,false);for(const id of ['voiceUrl','musicUrl','finalUrl']){const input=$('#'+id);if(input.value.trim()&&!safeWebURL(input.value)){setStep(1,false);}}return validateFormV1();}
 function updatePreview(){updatePreviewV1();if(!$('#createGiftBtn'))return;$('#createGiftBtn').classList.toggle('is-ready',!!draft.name.trim());$('#vibePreviewLine').textContent=moodLine();$('#editorRoom').dataset.vibe=draft.vibe;$('#editorRoom').style.filter=draft.vibe==='Elegant'?'saturate(.55)':draft.vibe==='Crazy'?'saturate(1.15)':'';$('#quizFields').hidden=draft.fun!=='quiz';updateMiniPreview();updateOccasionUI();renderMediaNudge();if($('#dockPreview'))$('#dockPreview').hidden=!draft.name.trim();}
 function populateForm(){populateFormV1();if(!$('#musicVolume'))return;$('#musicVolume').value=Math.round((draft.volume??.24)*100);$('#volumeReadout').textContent=Math.round((draft.volume??.24)*100)+'%';$('#replyPhone').value=draft.replyPhone||'';$('#branchToggle').checked=draft.branch===true;$('#motionToggle').checked=draft.motion!==false;$('#sharePreviewToggle').checked=draft.sharePreview!==false;$('#quizQuestion').value=draft.quizQuestion||'';$('#quizAnswer').value=draft.quizAnswer||'';for(let i=0;i<2;i++)$('#quizDecoy'+i).value=draft.quizOptions?.[i]||'';updateOccasionUI();renderOccasionDetails(true);installMessageTemplates();adoptOwnedNote();prefillSender();refreshMessageTemplates();updateDelivery();}
 function updateDelivery(){if(!$('#deliverySelect'))return;$('#deliverySelect').closest('.quiet-field').hidden=paymentsRequired;$('#hostedOption').disabled=!backendReady;$('#deliverySelect').value=editing?.mode==='hosted'?'hosted':delivery;$('#deliverySelect').disabled=editing?.mode==='hosted';$('#expiryField').hidden=(editing?.mode==='hosted'?'hosted':delivery)!=='hosted'||paymentsRequired;$('#scheduleField').hidden=(editing?.mode==='hosted'?'hosted':delivery)!=='hosted';$('#deliveryStatus').hidden=backendReady;$('#deliveryStatus').classList.toggle('offline',!backendReady);$('#deliveryStatus').textContent=backendReady?'':'Short links are not available right now, so your gift will be a file or a long link you can send.';$('#backendPublishNote').textContent=delivery==='hosted'?'Photos and audio are uploaded when you create your gift. Anyone with the link can open it.':'Large media gifts are shared as a downloadable HTML file. Short, text-only gifts can travel in a link.';}
@@ -858,6 +873,7 @@ function buildScenes(g){
  if(kind==='birthday')list=['opening','hbd','cake',...(g.branch?['choice']:[]),...core.filter(t=>t==='photos'),'wrapped','message',...core.filter(t=>t==='memories')];
  else if(kind==='apology')list=['opening','welcome','meter','message','coupons',...core.filter(t=>t!=='message')];
  else if(kind==='wedding')list=['opening','invite'];
+ else if(kind==='iloveyou')list=['opening','portrait'];
  else {const interaction={love:'hearts',anniversary:'storybook',thanks:'bouquet',congratulations:'ribbon',missyou:'distance'}[kind];list=['opening',...(interaction?[interaction]:[]),...core];}
  if(g.voice)list.push('voice');if(g.fun!=='none')list.push('fun');
  if(kind==='missyou'&&g.reunionMessage?.trim())list.push('reunion');
@@ -868,7 +884,7 @@ function buildScenes(g){
 }
 function seeded(seed){let h=2166136261;for(const c of seed)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
 function roomDetails(){const t={...THEMES[gift.vibe],motifs:gift.occasion==='birthday'?THEMES[gift.vibe].motifs:gift.occasion==='apology'?['♡','💗','✿','🥺']:gift.occasion==='missyou'?['☾','✧','·']:gift.occasion==='thanks'?['✿','❦','·']:gift.occasion==='congratulations'?['✧','✦','·']:['♡','✧','❦']},rand=seeded(gift.id+gift.name+gift.vibe+gift.occasion),count=gift.vibe==='Elegant'?9:gift.vibe==='Crazy'?23:15;return `<div class="vibe-room-doodles" aria-hidden="true">${Array.from({length:count},(_,i)=>{const x=i%2?78+rand()*18:4+rand()*18;return `<span class="room-motif" style="--x:${x.toFixed(2)}%;--y:${(20+rand()*69).toFixed(2)}%;--size:${(11+rand()*18).toFixed(1)}px;--rotation:${(-25+rand()*50).toFixed(1)}deg;--delay:${(-rand()*9).toFixed(2)}s">${t.motifs[i%t.motifs.length]}</span>`;}).join('')}<i class="room-ribbon"></i><i class="room-ribbon right"></i></div>`;}
-function startExperience(data,options={}){if($('.skip-link'))$('.skip-link').hidden=true;stopPreviewAudio();lightStage=0;tiltEnabled=true;startExperienceV1(data,options);/* the preview frame has no gifts list */const mine=$('#myGiftsView');if(mine)mine.hidden=true;$('#experience').dataset.palette=OCCASIONS[gift.occasion]?.vibe===gift.vibe?'occasion':'look';$('#experience').classList.toggle('motion-off',!gift.motion);$('#experience').insertAdjacentHTML('afterbegin',roomDetails());if(isPreview&&previewReturn==='home')$('[data-story=exit-preview]').textContent='Back to the little gifts';if(!reducedMotion&&gift.motion)enableTilt(true);/* the tilt toggle was an unlabelled control nobody needed: the room still tilts, there is just nothing to explain */if(!options.skipSeal&&gift.occasion!=='wedding')mountSeal();if(!options.preview&&gift.server&&/^\/g\/[a-f0-9]{24}/.test(location.pathname))countOpening();}
+function startExperience(data,options={}){if($('.skip-link'))$('.skip-link').hidden=true;stopPreviewAudio();lightStage=0;tiltEnabled=true;startExperienceV1(data,options);/* the preview frame has no gifts list */const mine=$('#myGiftsView');if(mine)mine.hidden=true;$('#experience').dataset.palette=OCCASIONS[gift.occasion]?.vibe===gift.vibe?'occasion':'look';$('#experience').classList.toggle('motion-off',!gift.motion);$('#experience').insertAdjacentHTML('afterbegin',roomDetails());if(isPreview&&previewReturn==='home')$('[data-story=exit-preview]').textContent='Back to the little gifts';if(!reducedMotion&&gift.motion)enableTilt(true);/* the tilt toggle was an unlabelled control nobody needed: the room still tilts, there is just nothing to explain */if(!options.skipSeal&&gift.occasion!=='wedding'&&gift.occasion!=='iloveyou')mountSeal();if(!options.preview&&gift.server&&/^\/g\/[a-f0-9]{24}/.test(location.pathname))countOpening();}
 /* The ritual before the first scene: a sealed envelope, opened by pressing and holding the wax seal. */
 /* Anyone holding a gift link can report it without opening it (the report page takes the link). Only for real, hosted gifts. */
 function reportLink(){return gift?.server&&!isPreview&&/^[a-f0-9]{24}$/.test(gift.id||'')?`<a class="report-link" href="/report?gift=${gift.id}">Didn’t expect this? Report it</a>`:'';}
@@ -897,13 +913,14 @@ function mountSeal(){
  $('#sealSkip').onclick=open;
  btn.focus({preventScroll:true});
 }
-function cleanupExperience(){clearAuto();clearInterval(storyAuto);cascading=false;clearInterval(reelTimer);clearTimeout(finaleTimer);stopTilt();tiltEnabled=true;cleanupExperienceV1();}
+function cleanupExperience(){clearAuto();clearInterval(storyAuto);cascading=false;clearInterval(reelTimer);clearTimeout(finaleTimer);stopTilt();tiltEnabled=true;removeLovePlayer();cleanupExperienceV1();}
 function previewGift(){stopPreviewAudio();previewGiftV1();}
 function renderScene(){renderSceneCore();updateUnlockTray();embedNudge();}
 function renderSceneCore(){
  const type=scenes[sceneIndex],t=THEMES[gift.vibe];
  if(occasionKey(gift)==='birthday')partyNight(type==='hbd');
  if(gift.occasion==='wedding'&&type!=='invite'&&type!=='celebration')removeWeddingPlayer();
+ if(gift.occasion==='iloveyou'&&type!=='portrait'&&type!=='celebration')removeLovePlayer();
  if(renderOccasionScene(type))return;
  if(type==='choice'){const s=$('#storyScene');s.className='story-scene choice-scene';const memoryFirst=gift.vibe==='Emotional'&&gift.memories.length; s.innerHTML=`${sceneTitle('Follow your<br><em>little curiosity.</em>','This bit is up to you')}<p class="story-description">Two little things, both yours.<br>Which one are we opening first?</p><div class="branch-choices"><button class="branch-choice" data-v2="choose-path" data-path="wrapped"><span>✦</span>Your Birthday Wrapped<small>For the happily curious</small></button><button class="branch-choice" data-v2="choose-path" data-path="${memoryFirst?'memories':'message'}"><span>${memoryFirst?'☁':'♡'}</span>${memoryFirst?'A memory of us':'The words inside'}<small>For the sentimental heart</small></button></div><p class="story-footnote">No wrong turns. You won’t miss a thing.</p>`;$('#storyScroll').scrollTop=0;$('#storyProgress').innerHTML='';$('#storyAnnouncement').textContent='Choose what to open first. Both are waiting for you.';$('h1',s)?.focus({preventScroll:true});return;}
  renderSceneV1();const s=$('#storyScene');
@@ -938,6 +955,7 @@ function choosePath(path){if(transitionBusy||scenes[sceneIndex]!=='choice')retur
 async function lightUp(quick=false){
  if(transitionBusy||scenes[sceneIndex]!=='opening')return;
  if(gift.occasion==='wedding')return openWeddingEnvelope(quick===true);
+ if(gift.occasion==='iloveyou')return openLovePortrait(quick===true);
  const token=experienceToken,exp=$('#experience');transitionBusy=true;ensureAudio();enableTilt(true);
  const trigger=$('#lightTrigger');if(trigger)trigger.disabled=true;
  const birthday=occasionKey(gift)==='birthday';
@@ -1181,7 +1199,7 @@ const track=(name,props,giftType)=>{try{if(window.kholonaTrack)window.kholonaTra
    show where people stop between opening the maker and creating. Only a step name and a short reason, never typed text. */
 const makerSteps=new Set();
 function makerStep(step,label=''){const kind=occasionKey(draft),k=kind+'|'+step+'|'+label;if(makerSteps.has(k))return;makerSteps.add(k);track('creator_step',label?{step,label}:{step},kind);}
-function blockReason(){if(wedOn()){const d=draft;return !String(d.name||'').trim()?'first_name':!String(d.partner||'').trim()?'second_name':!validStoryDateAny(d.weddingDate)?'date':wbSong.busy?'song_uploading':'other';}return !draft.name.trim()?'name':photoBusy?'photos_busy':mediaRecorder?'recording':'link';}
+function blockReason(){if(loveOn())return !String(draft.name||'').trim()?'name':!draft.photos?.length?'photo':'other';if(wedOn()){const d=draft;return !String(d.name||'').trim()?'first_name':!String(d.partner||'').trim()?'second_name':!validStoryDateAny(d.weddingDate)?'date':wbSong.busy?'song_uploading':'other';}return !draft.name.trim()?'name':photoBusy?'photos_busy':mediaRecorder?'recording':'link';}
 const inAppBrowser=/FBAN|FBAV|FB_IAB|Instagram|;\s*wv\)/i.test(navigator.userAgent||'');
 const isAndroid=/Android/i.test(navigator.userAgent||''),isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent||'');
 const realBrowserName=isIOS?'Safari':'Chrome';
@@ -1633,7 +1651,7 @@ async function arriveFromElsewhere(){
  }
  return false;
 }
-async function routeV2(){if(await arriveFromElsewhere())return true;const occasionRoute=/^#occasion=(birthday|proposal|love|apology|anniversary|thanks|congratulations|missyou|wedding)$/.exec(location.hash);if(occasionRoute){applyCampaign(occasionRoute[1]);return true;}
+async function routeV2(){if(await arriveFromElsewhere())return true;const occasionRoute=/^#occasion=(birthday|proposal|love|apology|anniversary|thanks|congratulations|missyou|wedding|iloveyou)$/.exec(location.hash);if(occasionRoute){applyCampaign(occasionRoute[1]);return true;}
  const demo=/^#demo=([a-z]+)$/.exec(location.hash);if(demo&&Object.hasOwn(OCCASIONS,demo[1])){previewOccasion(demo[1]);return true;}
  const make=/^#make=([a-z]+)$/.exec(location.hash);if(make&&Object.hasOwn(OCCASIONS,make[1])){await openCreator(make[1]);return true;}
  if(location.hash.startsWith('#make=')){browseGifts();toast('Choose one of the little gifts below.');return true;}
@@ -1802,7 +1820,7 @@ function hasCustomMessage(input,option){return templateValues(input,option).some
  });}
 function pickMessageTemplate(input,index){
  const state=getTemplateState(input),option=state.options[index];if(!option)return;
- if(!wedOn())makerStep('words','ready_made');
+ if(!wedOn()&&!loveOn())makerStep('words','ready_made');
  if(selectedTemplate(input,option))return;
  if(hasCustomMessage(input,option)){state.pending={option,index};syncMessageTemplates(input);const box=document.getElementById('templates-'+input.id);$('[data-template-confirm]',box).focus({preventScroll:true});$('.template-confirm',box).scrollIntoView({behavior:reducedMotion?'auto':'smooth',block:'nearest'});return;}
  applyMessageTemplate(input,option,index);
@@ -1862,7 +1880,7 @@ document.addEventListener('click',event=>{
 $('#giftForm').addEventListener('submit',event=>{event.preventDefault();publishGift();});
 $('#giftForm').addEventListener('input',event=>{
  const el=event.target,map={recipientName:'name',personalMessage:'message',senderName:'sender',funMessage:'funMessage',finalMessage:'finalMessage',finalUrl:'finalUrl'};
- if(!wedOn()&&el.value&&String(el.value).trim()){if(el.id==='recipientName')makerStep('name');else if(el.matches('textarea,input[type=text],input:not([type])')&&!el.closest('#weddingBuilder'))makerStep('words');}
+ if(!wedOn()&&!loveOn()&&el.value&&String(el.value).trim()){if(el.id==='recipientName')makerStep('name');else if(el.matches('textarea,input[type=text],input:not([type])')&&!el.closest('#weddingBuilder'))makerStep('words');}
  if(map[el.id])draft[map[el.id]]=el.value;
  if(el.id==='recipientName'&&draft.name.trim()){$('#nameError').hidden=true;el.setAttribute('aria-invalid','false');}
  if(el.id==='voiceUrl'){draft.voice=safeWebURL(el.value);draft.voiceName='';renderAudioChip('voice');}
@@ -1940,6 +1958,7 @@ function occasionArtFor(g){const o=occasionOf(g);if(g.occasion==='apology')retur
 
 /* Every suggestion is written locally, selectable, editable, and never sent for you. */
 const W_NOTES=['Come for the functions, stay for the food, and dance with us. Your presence is the only gift we need.','We would love to have you with us as we begin this new chapter. It won’t feel complete without you.','Two families, one big celebration. Bring your dancing shoes and your blessings.'];
+const LOVE_NOTES=['I could say it every day for the rest of my life, and it still would not be enough. I love you. ♡','In every language I know, and a few I had to look up: I love you, {name}.','This is what you look like to me. Made of love, every single bit of you. ♡'];
 const OCCASION_MESSAGES={
  proposal:{
   note:[['A brave little hello','{name}, I like the way life feels when you’re in it. I’d love to find out what more of us could look like. So, with a few butterflies and a lot of honesty, I have a little question for you.'],['The ordinary moments','It’s the little things, {name}. The conversations I don’t want to end. The way I look forward to seeing you. I’d like to make a little more room for us, if that feels right to you too.'],['No perfect speech','I don’t have a perfect speech, {name}. Just a very real feeling, and a question I wanted to ask with care. Whatever your answer, I want it to be yours. ♡']],
@@ -1988,6 +2007,14 @@ const OCCASION_MESSAGES={
   captions:[['The moment','A moment worth celebrating.'],['Little steps','The little steps that led here.'],['Look at you','Look at you. Look how far you’ve come.']],
   memory:['A little reminder of the effort that came before this moment.','This is one of those steps worth looking back on with pride.','It wasn’t just one big moment. The little things mattered too.'],
   replies:[['Thank you for cheering','Thank you for cheering me on. This made my moment feel even more special. 🎉'],['Feeling proud','This was such a lovely reminder to pause and enjoy it. Thank you. 🥹'],['Best little surprise','A whole little celebration! Thank you for thinking of me and making this. ♡']]
+ },
+ iloveyou:{
+  note:LOVE_NOTES.map((t,i)=>[['Never enough','Every language','Made of love'][i],t]),
+  finale:[['Every bit of you','Made of love, every single bit of you. ♡']],
+  secret:['Look closely: your name is in there somewhere.'],
+  captions:[['Us','My favourite face.']],
+  memory:['The day I knew.'],
+  replies:[['I love you too','I love you too. In every language, and a few we will make up. ♡'],['Speechless','I don’t even know what to say. This is the most beautiful thing anyone has made for me. 🥹'],['Keeping it forever','I am saving this forever. You are the best thing in my life. 💗']]
  },
  wedding:{
   note:W_NOTES.map((t,i)=>[['Come celebrate','A new chapter','Two families'][i],t]),
@@ -2083,12 +2110,13 @@ function previewOccasion(key=homeOccasion){
  const o=OCCASIONS[key]||OCCASIONS.love;previewScrollY=window.scrollY;
  const g={...emptyDraft(),occasion:key,name:'you',vibe:o.vibe,branch:false};
  if(key==='wedding'){const day=new Date(Date.now()+40*864e5).toISOString().slice(0,10),venue='Jai Mahal Palace, Jaipur';Object.assign(g,{name:'Aanya',partner:'Aditya',family1:'Sharma',family2:'Verma',music:'shehnai',weddingDate:day,city:'Jaipur',families:W_LINES[0],hashtag:'#AanyaWedsAditya',blessing:'shubh',events:['Haldi','Sangeet','Wedding'].map(t=>({...defaultEvent(t,{weddingDate:day,events:[]}),venue}))});}
+ if(key==='iloveyou')Object.assign(g,{name:'Riya',sender:'Aditya',petName:'Babu',words:[...LOVE_DEFAULT],music:'dreamy',photos:[{src:loveSample(),caption:''}],message:personalize(LOVE_NOTES[0],{name:'Riya'})});
  if(key==='birthday'){const t=new Date();g.birthDate=`${t.getFullYear()-21}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;}
  startExperience(g,{preview:true,returnView:'home'});
 }
 function renderOccasionDetails(force=false){
  const host=$('#occasionDetail');if(!host)return;const key=occasionKey(draft),o=occasionOf(draft);
- host.hidden=key==='wedding';if(key==='wedding')return;
+ host.hidden=key==='wedding'||key==='iloveyou';if(key==='wedding'||key==='iloveyou')return;
  if(!force&&host.dataset.occasion===key)return;host.dataset.occasion=key;
  const field=(id,label,kind,placeholder='',max=160,area=false,extra='')=>`<div class="field-gap"><label class="field-label" for="${id}">${label}<small>Optional</small></label><${area?'textarea':'input'} class="${area?'text-area':'text-input'}" id="${id}" maxlength="${max}" placeholder="${e(placeholder)}" data-occasion-template="${kind}" ${extra}>${area?'</textarea>':''}</div>`;
  let body='';
@@ -2138,7 +2166,7 @@ function updateOccasionUI(){
  $('#branchToggle').closest('label').hidden=!birth;$('#funDetail').hidden=false;$('#funMessage').placeholder=birth?'You’re my favorite person in the whole birthday universe.':key==='apology'?'I practised this sorry in the mirror. Twice.':'A small secret, just for you.';
  $('#quizFields .input-help').textContent='Leave this blank for a ready-made '+(birth?'birthday':'little')+' question. Wrong guesses get a friendly hint, never a dead end.';
  $('#finalDetail .detail-title').textContent='One last surprise';
- mountWeddingBuilder();
+ mountWeddingBuilder();mountLoveBuilder();
   renderOccasionDetails();
 }
 function installOccasions(){
@@ -2187,6 +2215,7 @@ function installOccasions(){
    case'wrapped-next':wrappedNext(true);break;
    case'birthday-card':saveBirthdayCard(b);break;
    case'wedding-card':saveWeddingCard(b);break;
+   case'love-card':saveLoveCard(b);break;
    case'guest-links':makeGuestLinks();break;
    case'guest-wa':openWhatsApp(weddingInviteText(publishedGift,guestLink(b.dataset.guest),b.dataset.guest));track('whatsapp_clicked',{guest:true});break;
    case'guest-copy':copyText(weddingInviteText(publishedGift,guestLink(b.dataset.guest),b.dataset.guest),'Copied '+b.dataset.guest+'’s invite. Paste it in their chat.');break;
@@ -2212,6 +2241,7 @@ function finishOccasionRender(type){
 }
 function renderOccasionScene(type){
  if(gift.occasion==='wedding'&&['opening','invite','celebration'].includes(type)){renderWeddingScene(type,$('#storyScene'));finishOccasionRender(type);return true;}
+ if(gift.occasion==='iloveyou'&&['opening','portrait','celebration'].includes(type)){renderLoveScene(type,$('#storyScene'));finishOccasionRender(type);return true;}
  const o=occasionOf(gift),name=e(gift.name),s=$('#storyScene');
  const custom=['welcome','hearts','bouquet','storybook','ribbon','distance','proposal','meter','coupons','forgive','reunion','hbd','wrapped'];
  if(!custom.includes(type)&&!(gift.occasion!=='birthday'&&['gift','celebration'].includes(type)))return false;
@@ -2480,7 +2510,7 @@ function adaptOccasionScene(type,s){
  $('#storyAnnouncement').textContent=type==='opening'?'Your little '+o.short.toLowerCase()+' is waiting.':o.label+': moment '+sceneIndex+' of '+(scenes.length-1)+'.';
 }
 
-const CAMPAIGN_HEADINGS={wedding:'Your big day.<br>An invite they’ll<br><em>remember.</em>',birthday:'A birthday wish.<br>A whole little<br><em>world.</em>',proposal:'A brave question.<br>A little room for<br><em>butterflies.</em>',love:'No big occasion.<br>Just a whole lot of<br><em>love.</em>',apology:'A tiny sorry.<br>A very big<br><em>pleeease.</em>',anniversary:'Your little story.<br>Another lovely<br><em>chapter.</em>',thanks:'A little bouquet.<br>A whole lot of<br><em>thank you.</em>',congratulations:'Their little win.<br>A very well-earned<br><em>spotlight.</em>',missyou:'A paper hug.<br>For the one you<br><em>miss.</em>'};
+const CAMPAIGN_HEADINGS={wedding:'Your big day.<br>An invite they’ll<br><em>remember.</em>',iloveyou:'I love you.<br>Written so many times<br>it became <em>you.</em>',birthday:'A birthday wish.<br>A whole little<br><em>world.</em>',proposal:'A brave question.<br>A little room for<br><em>butterflies.</em>',love:'No big occasion.<br>Just a whole lot of<br><em>love.</em>',apology:'A tiny sorry.<br>A very big<br><em>pleeease.</em>',anniversary:'Your little story.<br>Another lovely<br><em>chapter.</em>',thanks:'A little bouquet.<br>A whole lot of<br><em>thank you.</em>',congratulations:'Their little win.<br>A very well-earned<br><em>spotlight.</em>',missyou:'A paper hug.<br>For the one you<br><em>miss.</em>'};
 function applyCampaign(key,keepTitle=false){
  if(!Object.hasOwn(OCCASIONS,key))return;const o=OCCASIONS[key];campaignOccasion=key;showView('home');
  $('#landingTitle').innerHTML=CAMPAIGN_HEADINGS[key];$('#landingLead').textContent=o.description;const b=$('#primaryCreate');b.removeAttribute('data-action');b.dataset.chooseOccasion=key;b.innerHTML=e(o.cta)+' '+icon('arrow');
@@ -3170,6 +3200,277 @@ function weddingReady(){
  const err=$('#wbError');if(!miss){if(err)err.hidden=true;return true;}
  if(err){err.textContent=miss[1];err.hidden=false;}
  const f=$('#'+miss[0]);if(f){f.scrollIntoView({behavior:reducedMotion?'auto':'smooth',block:'center'});f.focus({preventScroll:true});f.classList.remove('wb-shake');void f.offsetWidth;f.classList.add('wb-shake');}
+ return false;
+}
+
+/* ---- The "I love you" portrait. Their photo, rewritten with nothing but "I love you" in many languages: each word takes
+   the light of the photo under it (a soft rose monochrome), so the words become their face. The recipient watches the
+   words write themselves, then paints the photo's real colours back in with a finger. The maker needs a name and one
+   photo; everything else is optional. Drawn on a canvas: one base layer is drawn once, and each frame only redraws the
+   few words under the finger, so it stays smooth on budget phones. ---- */
+const LOVE_WORDS={en:['English','I love you'],hi:['हिन्दी','मुझे तुमसे प्यार है'],bn:['বাংলা','আমি তোমাকে ভালোবাসি'],ta:['தமிழ்','நான் உன்னை காதலிக்கிறேன்'],te:['తెలుగు','నేను నిన్ను ప్రేమిస్తున్నాను'],mr:['मराठी','माझं तुझ्यावर प्रेम आहे'],gu:['ગુજરાતી','હું તને પ્રેમ કરું છું'],pa:['ਪੰਜਾਬੀ','ਮੈਨੂੰ ਤੇਰੇ ਨਾਲ ਪਿਆਰ ਹੈ'],kn:['ಕನ್ನಡ','ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ'],ml:['മലയാളം','ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു'],ur:['اردو','مجھے تم سے محبت ہے'],or:['ଓଡ଼ିଆ','ମୁଁ ତୁମକୁ ଭଲ ପାଏ'],fr:['Français','Je t’aime'],es:['Español','Te amo'],ko:['한국어','사랑해'],ja:['日本語','愛してる']};
+const LOVE_DEFAULT=['en','hi','bn','ta','te','mr','gu','pa','kn','ml','ur'];
+const LOVE_FONT='"Noto Sans","Noto Sans Devanagari","Noto Sans Bengali","Noto Sans Tamil","Noto Sans Telugu","Noto Sans Gujarati","Noto Sans Gurmukhi","Noto Sans Kannada","Noto Sans Malayalam","Noto Sans Oriya","Noto Naskh Arabic",system-ui,sans-serif';
+const loveOn=()=>occasionKey(draft)==='iloveyou';
+const loveKeys=g=>{const k=(Array.isArray(g.words)?g.words:[]).filter(x=>LOVE_WORDS[x]);return k.length?k:LOVE_DEFAULT;};
+const loveSample=()=>location.origin+'/legacy/love-sample.jpg';
+function loadLoveImage(src){
+ return new Promise((ok,no)=>{const img=new Image();if(!String(src).startsWith('data:'))img.crossOrigin='anonymous';img.decoding='async';img.onload=()=>ok(img);img.onerror=()=>no(new Error('The photo could not be loaded.'));img.src=src;});
+}
+/* Lays the words out over the photo on `canvas` (its CSS size, or opts.w x opts.h at opts.dpr). The words are a stencil:
+   the photo shows through every stroke of every letter, pixel by pixel, so eyes, lips and hair stay sharp. Two versions
+   of the photo are prepared once: a rose-tinted black and white, and its real colours. Returns null when the photo cannot
+   be read (a foreign image without CORS), so callers can fall back. */
+function lovePortrait(canvas,img,g,opts={}){
+ const dpr=opts.dpr||Math.min(2,window.devicePixelRatio||1),cw=opts.w||canvas.clientWidth||360,ch=opts.h||canvas.clientHeight||480;
+ const W=Math.max(120,Math.round(cw*dpr)),H=Math.max(160,Math.round(ch*dpr));canvas.width=W;canvas.height=H;
+ const ctx=canvas.getContext('2d'),mk=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return [c,c.getContext('2d')];};
+ const [,sx]=mk();
+ const sc=Math.max(W/img.naturalWidth,H/img.naturalHeight),dw=img.naturalWidth*sc,dh=img.naturalHeight*sc;
+ sx.drawImage(img,(W-dw)/2,(H-dh)*.3,dw,dh);
+ let px;try{px=sx.getImageData(0,0,W,H);}catch{return null;}
+ const d=px.data;
+ /* auto levels (the photo's own darkest and brightest 2%), a soft vignette so the background falls away */
+ const hist=new Uint32Array(256);let tot=0;for(let i=0;i<d.length;i+=16){hist[(.299*d[i]+.587*d[i+1]+.114*d[i+2])|0]++;tot++;}
+ let lo=0,hi=255;for(let i=0,a=0;i<256;i++){a+=hist[i];if(a>tot*.02){lo=i;break;}}for(let i=255,a=0;i>=0;i--){a+=hist[i];if(a>tot*.02){hi=i;break;}}
+ const span=Math.max(40,hi-lo),mono=new ImageData(W,H),col=new ImageData(W,H),m=mono.data,c=col.data;
+ for(let y=0,i=0;y<H;y++){const dy=(y/H-.42)*.95;for(let x=0;x<W;x++,i+=4){
+  const dx=(x/W-.5)*1.15,v=Math.max(0,1-Math.max(0,Math.hypot(dx,dy)-.32)*1.6);
+  let l=(.299*d[i]+.587*d[i+1]+.114*d[i+2]-lo)/span;l=Math.max(0,Math.min(1,l));l=l*l*(3-2*l);l=(.08+.92*Math.pow(l,1.05))*v;
+  m[i]=255*l;m[i+1]=226*l+6;m[i+2]=236*l+10;m[i+3]=255;
+  const b=(.3+.95*Math.min(1,l*1.4+.1))*v;c[i]=Math.min(255,d[i]*b+10);c[i+1]=Math.min(255,d[i+1]*b+4);c[i+2]=Math.min(255,d[i+2]*b+8);c[i+3]=255;
+ }}
+ const [monoC,mx]=mk();mx.putImageData(mono,0,0);const [colC,cx]=mk();cx.putImageData(col,0,0);
+ /* the words */
+ const font=Math.max(8,Math.round(W/(opts.fine?74:68))),line=Math.round(font*1.1),gap=font*.35;
+ const FONT=`700 ${font}px ${LOVE_FONT}`;
+ const [maskC,kx]=mk();kx.font=FONT;kx.textBaseline='middle';kx.fillStyle='#fff';
+ const keys=loveKeys(g),pet=String(g.petName||'').trim(),rand=seeded(String(g.id||'')+(g.name||'')+keys.join('')+W),words=[],widths={};
+ const width=t=>widths[t]??(widths[t]=kx.measureText(t).width);
+ for(let y=line/2;y<H+line;y+=line){let x=-rand()*font*3;while(x<W){const text=pet&&rand()<.08?pet:LOVE_WORDS[keys[(rand()*keys.length)|0]][1],w=width(text);words.push({text,x,y,order:rand()});x+=w+gap;}}
+ const order=words.sort((a,b)=>a.order-b.order);
+ const BG=opts.bg||'#0b0610';
+ /* base = the words with the black-and-white photo inside them; colText = the same words in the real colours */
+ const [baseC,bx]=mk(),[colText,tx]=mk(),[paintC,pc]=mk(),[tmpC,qx]=mk();
+ const compose=(o,photo)=>{o.globalCompositeOperation='source-over';o.clearRect(0,0,W,H);o.drawImage(maskC,0,0);o.globalCompositeOperation='source-in';o.drawImage(photo,0,0);o.globalCompositeOperation='destination-over';o.fillStyle=BG;o.fillRect(0,0,W,H);o.globalCompositeOperation='source-over';};
+ let drawn=0,raf=0,alive=true,coloured=false,brush=null,last=0,painted=false;
+ const R=(opts.brush||70)*dpr;
+ const frame=t=>{
+  if(!alive)return;const dt=Math.min(64,t-(last||t));last=t;
+  if(brush){const gr=pc.createRadialGradient(brush.x,brush.y,0,brush.x,brush.y,R);gr.addColorStop(0,'rgba(0,0,0,.55)');gr.addColorStop(1,'rgba(0,0,0,0)');pc.globalCompositeOperation='source-over';pc.fillStyle=gr;pc.fillRect(brush.x-R,brush.y-R,R*2,R*2);painted=true;}
+  else if(painted){pc.globalCompositeOperation='destination-out';pc.fillStyle=`rgba(0,0,0,${.012*dt/16})`;pc.fillRect(0,0,W,H);}
+  ctx.drawImage(baseC,0,0);
+  if(painted&&!coloured){qx.globalCompositeOperation='source-over';qx.clearRect(0,0,W,H);qx.drawImage(paintC,0,0);qx.globalCompositeOperation='source-in';qx.drawImage(colText,0,0);ctx.drawImage(tmpC,0,0);
+   if(brush){const glow=ctx.createRadialGradient(brush.x,brush.y,0,brush.x,brush.y,R*.9);glow.addColorStop(0,'rgba(255,122,165,.10)');glow.addColorStop(1,'rgba(255,122,165,0)');ctx.fillStyle=glow;ctx.fillRect(brush.x-R,brush.y-R,R*2,R*2);}}
+  raf=requestAnimationFrame(frame);
+ };
+ const writeAll=()=>{for(;drawn<order.length;drawn++){const wd=order[drawn];kx.fillText(wd.text,wd.x,wd.y);}compose(bx,monoC);compose(tx,colC);};
+ const api={
+  W,H,dpr,count:words.length,langs:keys.length,
+  /* the words write themselves, in a random order, over `ms`; onCount(n) as they go */
+  reveal(ms=3200,onCount,done){
+   if(reducedMotion||ms<=0){writeAll();onCount?.(drawn);done?.();return;}
+   const t0=performance.now();
+   const step=()=>{if(!alive)return;const k=Math.min(order.length,Math.round(order.length*Math.min(1,(performance.now()-t0)/ms)**1.6));for(;drawn<k;drawn++){const wd=order[drawn];kx.fillText(wd.text,wd.x,wd.y);}compose(bx,monoC);onCount?.(drawn);if(drawn<order.length)requestAnimationFrame(step);else{compose(tx,colC);done?.();}};
+   step();
+  },
+  /* the whole portrait in its real colours, fading in over `ms` */
+  colourAll(ms=1600){
+   if(drawn<order.length)writeAll();
+   coloured=true;const [fromC,fx]=mk();fx.drawImage(baseC,0,0);const t0=performance.now();
+   const step=()=>{if(!alive)return;const k=reducedMotion||ms<=0?1:Math.min(1,(performance.now()-t0)/ms);bx.globalAlpha=1;bx.drawImage(fromC,0,0);bx.globalAlpha=k;bx.drawImage(colText,0,0);bx.globalAlpha=1;if(k<1)requestAnimationFrame(step);};step();
+  },
+  brush(x,y){brush=x===null?null:{x:x*dpr,y:y*dpr};},
+  start(){if(!raf)raf=requestAnimationFrame(frame);},
+  stop(){cancelAnimationFrame(raf);raf=0;},
+  draw(){ctx.drawImage(baseC,0,0);},
+  destroy(){alive=false;cancelAnimationFrame(raf);},
+  get coloured(){return coloured;},
+ };
+ return api;
+}
+/* Finger (or mouse) painting on a portrait canvas; a gentle guided sweep shows how. */
+function loveBrush(canvas,engine,onTouch){
+ const pos=ev=>{const r=canvas.getBoundingClientRect();return [ev.clientX-r.left,ev.clientY-r.top];};
+ let down=false;
+ canvas.addEventListener('pointerdown',ev=>{down=true;canvas.setPointerCapture?.(ev.pointerId);engine.brush(...pos(ev));onTouch?.();});
+ canvas.addEventListener('pointermove',ev=>{if(down||ev.pointerType==='mouse'){engine.brush(...pos(ev));onTouch?.();}});
+ const up=()=>{down=false;engine.brush(null,null);};
+ canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);canvas.addEventListener('pointerleave',up);
+}
+function loveSweep(canvas,engine,ms=2600,done){
+ if(reducedMotion){done?.();return;}
+ const w=canvas.clientWidth,h=canvas.clientHeight,t0=performance.now();
+ const step=()=>{const k=(performance.now()-t0)/ms;if(k>=1){engine.brush(null,null);done?.();return;}const a=k*Math.PI*2;engine.brush(w*(.5+.28*Math.sin(a)),h*(.42+.16*Math.sin(a*2)));requestAnimationFrame(step);};
+ step();
+}
+
+/* ---- the recipient: a tap on a heart, the portrait writes itself, a finger colours it, then the note ---- */
+let lpState=null;
+function removeLovePlayer(){lpState?.engine?.destroy();lpState=null;$('#lpPlayer')?.remove();}
+function renderLoveOpening(s){
+ const n=loveKeys(gift).length,name=e(gift.name||'you');
+ const drift=[...Array(14)].map((_,i)=>{const k=loveKeys(gift)[i%n];return `<span style="--x:${(i*7.3+5)%92}%;--d:${(i*1.7)%12}s;--s:${10+(i%4)*3}px">${e(LOVE_WORDS[k][1])}</span>`;}).join('');
+ s.className='story-scene opening-scene love-open-scene';
+ s.innerHTML=`<div class="lo-drift" aria-hidden="true">${drift}</div><p class="lo-kicker">For ${name}</p><h1 class="lo-title" tabindex="-1">Someone wrote<br><em>“I love you”</em><br>for you.</h1><p class="lo-sub">Again and again. In ${n} language${n===1?'':'s'}.</p><button type="button" class="lo-heart" data-story="light" id="lightTrigger" aria-label="Open it"><svg viewBox="0 0 64 58" aria-hidden="true"><path d="M32 56C12 42 2 30 2 18 2 8 10 1 19 1c6 0 10 3 13 8 3-5 7-8 13-8 9 0 17 7 17 17 0 12-10 24-30 38Z"/></svg></button><p class="lo-hint">Tap the heart</p>${gift.sender?`<p class="lo-from">from ${e(gift.sender)}</p>`:''}`;
+ $('#storyProgress').innerHTML='';$('#storyAnnouncement').textContent='Someone wrote I love you for you. Tap the heart to open it.';
+ lpState={img:loadLoveImage(gift.photos?.[0]?.src||loveSample()).catch(()=>null)};
+}
+async function openLovePortrait(quick){
+ const exp=$('#experience');transitionBusy=true;ensureAudio();startMusic();
+ const b=$('.lo-heart');if(b){b.disabled=true;b.classList.add('is-open');}
+ if(!quick&&!reducedMotion&&gift.motion!==false){sfx('pop');buzz([14,30,10]);await sleep(650);}
+ exp.classList.add('lit');$('meta[name="theme-color"]').content='#0b0610';
+ sceneIndex=1;renderScene();transitionBusy=false;
+}
+function lovePlayerHTML(){
+ return `<div class="lp" id="lpPlayer" role="region" aria-label="Your portrait, written in I love you"><div class="lp-top"><p class="lp-kicker">I love you</p><p class="lp-count" id="lpCount" aria-live="polite">&nbsp;</p></div><div class="lp-stage"><canvas class="lp-canvas" id="lpCanvas" aria-label="A portrait of ${e(gift.name)} written with the words I love you"></canvas><p class="lp-hint" id="lpHint" hidden>Drag your finger across it ♡</p></div><div class="lp-bottom"><button type="button" class="story-btn lp-next" id="lpNext" data-story="next" hidden>Read what I wrote ♡</button></div><section class="lp-final" id="lpFinal" hidden></section></div>`;
+}
+async function mountLovePlayer(){
+ const exp=$('#experience'),token=experienceToken;
+ if($('#lpPlayer')&&lpState?.engine)return lpState.engine;
+ $('#lpPlayer')?.remove();exp.insertAdjacentHTML('beforeend',lovePlayerHTML());
+ const img=await (lpState?.img||loadLoveImage(gift.photos?.[0]?.src||loveSample()).catch(()=>null));
+ if(token!==experienceToken||!$('#lpPlayer'))return null;
+ const canvas=$('#lpCanvas');const engine=img&&lovePortrait(canvas,img,gift);
+ lpState={...(lpState||{}),img:Promise.resolve(img),engine};
+ if(!engine){/* the photo could not be read: show it as it is, still framed by the words */canvas.replaceWith(Object.assign(document.createElement('img'),{className:'lp-canvas lp-fallback',src:img?.src||loveSample(),alt:''}));return null;}
+ engine.start();loveBrush(canvas,engine,()=>{$('#lpHint')&&($('#lpHint').hidden=true);if(scenes[sceneIndex]==='portrait')autoAdvance(16000,'portrait');});
+ return engine;
+}
+async function renderLovePortrait(s){
+ s.className='story-scene love-portrait-scene';s.innerHTML=`<h1 class="sr-only" tabindex="-1">A portrait of ${e(gift.name)}, written in I love you</h1>`;
+ const token=experienceToken,engine=await mountLovePlayer();
+ if(token!==experienceToken)return;
+ const count=$('#lpCount'),next=$('#lpNext'),hint=$('#lpHint'),n=loveKeys(gift).length;
+ if(!engine){next.hidden=false;autoAdvance(6000,'portrait');return;}
+ const fmt=v=>v.toLocaleString('en-IN');
+ engine.reveal(3400,v=>{count.textContent=fmt(v)+' times';},()=>{
+  if(token!==experienceToken)return;
+  count.textContent=`${fmt(engine.count)} times · in ${n} language${n===1?'':'s'}`;chime('wish');buzz(12);
+  loveSweep($('#lpCanvas'),engine,2600,()=>{if(token!==experienceToken)return;hint.hidden=false;next.hidden=false;autoAdvance(16000,'portrait');});
+ });
+}
+async function renderLoveFinale(s){
+ s.className='story-scene celebration-scene love-final-scene';s.innerHTML='<h1 class="sr-only" tabindex="-1">My note to you</h1>';
+ const token=experienceToken,engine=await mountLovePlayer();if(token!==experienceToken)return;
+ const p=$('#lpPlayer');p.classList.add('is-final');$('#lpNext').hidden=true;$('#lpHint').hidden=true;
+ if(engine){if(!engine.coloured)engine.colourAll(1800);$('#lpCount').textContent=`${engine.count.toLocaleString('en-IN')} times · in ${loveKeys(gift).length} languages`;}
+ const note=String(gift.message||'').trim()||personalize(LOVE_NOTES[0],gift);
+ $('#lpFinal').innerHTML=`<p class="lp-dear">Dear ${e(gift.name)},</p><p class="lp-note">${e(note).replace(/\n/g,'<br>')}</p>${gift.sender?`<p class="lp-sign">— ${e(gift.sender)}</p>`:''}<div class="lp-actions"><button type="button" class="story-btn" data-story="next">Send a little reply ♡</button><button type="button" class="lp-save" data-v3="love-card">Save the portrait</button><button type="button" class="lp-again" data-story="replay">↻ Watch again</button></div>`;
+ $('#lpFinal').hidden=false;
+ const t=experienceToken;finaleTimer=setTimeout(()=>{if(t!==experienceToken||scenes[sceneIndex]!=='celebration')return;sfx('fanfare');buzz([20,40,60]);},reducedMotion?0:500);
+}
+function renderLoveScene(type,s){
+ if(type==='opening')return renderLoveOpening(s);
+ if(type==='portrait')return renderLovePortrait(s);
+ if(type==='celebration')return renderLoveFinale(s);
+}
+/* The coloured portrait as a 9:16 picture for their phone or story. Made on this device; nothing is uploaded. */
+async function saveLoveCard(button){
+ if(button.disabled)return;button.disabled=true;const label=button.textContent;button.textContent='Making your picture…';
+ try{
+  await document.fonts?.load('80px "Great Vibes"').catch(()=>{});
+  const img=await (lpState?.img||loadLoveImage(gift.photos?.[0]?.src||loveSample()));if(!img)throw new Error('no photo');
+  const W=1080,H=1920,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  x.fillStyle='#0b0610';x.fillRect(0,0,W,H);
+  const pc=document.createElement('canvas'),eng=lovePortrait(pc,img,gift,{w:960,h:1300,dpr:1,fine:true});if(!eng)throw new Error('unreadable');
+  eng.reveal(0);eng.colourAll(0);eng.draw();eng.destroy();
+  x.drawImage(pc,60,300,960,1300);
+  const rose=x.createLinearGradient(0,120,0,260);rose.addColorStop(0,'#ffe3ec');rose.addColorStop(1,'#ff7aa5');
+  x.textAlign='center';x.fillStyle=rose;x.font='150px "Great Vibes", Georgia, serif';x.fillText('I love you',W/2,230);
+  x.fillStyle='#f6dce6';x.font='italic 44px Georgia, serif';x.fillText(`for ${String(gift.name||'').slice(0,28)}`,W/2,1690);
+  x.font='32px system-ui, sans-serif';x.fillStyle='#c79aac';x.fillText(`written ${eng.count.toLocaleString('en-IN')} times, in ${loveKeys(gift).length} languages`,W/2,1752);
+  x.fillStyle='#8f6b7b';x.font='600 26px system-ui, sans-serif';x.fillText('MADE WITH KHOLONA.IN',W/2,H-70);
+  const blob=await new Promise(r=>c.toBlob(r,'image/png'));if(!blob)throw new Error('No image');
+  const file=new File([blob],'i-love-you.png',{type:'image/png'});track('story_card_saved',{kind:'iloveyou'});
+  if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:'I love you ♡'});}catch(err){if(err.name!=='AbortError')downloadBlob(blob,'i-love-you.png');}}
+  else downloadBlob(blob,'i-love-you.png');
+  button.textContent='Saved ♡';
+ }catch{button.textContent=label;toast('The picture could not be made in this browser. A screenshot works too. ♡');}
+ finally{button.disabled=false;}
+}
+
+/* ---- the maker: their name, one photo (with the live portrait right there), the languages, and a note ---- */
+let lbDrawnFor=null,lbPortrait=null,lbBusy=false;
+function loveBuilderHTML(){
+ const d=draft,photo=d.photos?.[0]?.src,keys=loveKeys(d);
+ const chip=(text,attrs,on=false)=>`<button type="button" class="wb-chip${on?' is-on':''}" ${attrs}>${text}</button>`;
+ return `<div class="wb-card"><h3 class="wb-step"><span>1</span>Who is it for?</h3>
+  <label><small>Their name</small><input class="text-input" id="lbName" maxlength="40" autocomplete="off" autocapitalize="words" placeholder="e.g. Riya" value="${e(d.name||'')}"></label></div>
+ <div class="wb-card"><h3 class="wb-step"><span>2</span>Their photo <small>A close-up of their face works best</small></h3>
+  <input type="file" id="lbFile" accept="image/jpeg,image/png,image/webp" hidden>
+  ${photo?`<div class="lb-stage"><canvas class="lb-canvas" id="lbCanvas" aria-label="Your portrait, written in I love you"></canvas><button type="button" class="lb-change" data-lb="photo">Change photo</button></div><p class="wb-help">Drag your finger over it. This is what ${e(String(d.name||'').trim()||'they')} will see.</p>`
+  :`<button type="button" class="lb-drop" data-lb="photo"><span class="lb-drop-icon" aria-hidden="true">📷</span><b>Choose their photo</b><small>Face close up · plain background · good light</small></button>`}</div>
+ <div class="wb-card"><h3 class="wb-step"><span>3</span>“I love you” in… <small>Tap to choose</small></h3>
+  <div class="wb-chips small" id="lbLangs">${Object.entries(LOVE_WORDS).map(([k,[n]])=>chip(e(n),`data-lb="lang" data-key="${k}" aria-pressed="${keys.includes(k)}"`,keys.includes(k))).join('')}</div>
+  <label><small>A pet name to hide among the words <i>optional</i></small><input class="text-input" id="lbPet" maxlength="20" autocomplete="off" placeholder="e.g. Babu" value="${e(d.petName||'')}"></label></div>
+ <div class="wb-card"><h3 class="wb-step"><span>4</span>A few words <small>Optional</small></h3>
+  <label><small>Your note</small><textarea class="text-area" id="lbNote" maxlength="600" rows="3" placeholder="${e(personalize(LOVE_NOTES[0],{name:String(d.name||'').trim()||'you'}))}">${e(d.message||'')}</textarea></label>
+  <div class="wb-chips small">${LOVE_NOTES.map((t,k)=>chip(['Never enough','Every language','Made of love'][k],`data-lb="note" data-i="${k}"`)).join('')}</div>
+  <label><small>Sign it <i>optional</i></small><input class="text-input" id="lbSender" maxlength="40" autocomplete="off" placeholder="e.g. Your Aditya" value="${e(d.sender||'')}"></label></div>
+ <p class="wb-error" id="lbError" role="alert" hidden></p><p class="wb-price" id="lbPrice" hidden></p>`;
+}
+async function drawLoveBuilderPortrait(){
+ lbPortrait?.destroy();lbPortrait=null;const canvas=$('#lbCanvas'),src=draft.photos?.[0]?.src;if(!canvas||!src)return;
+ const g=sanitizeGift({...draft,occasion:'iloveyou'},false);
+ try{const img=await loadLoveImage(src);if(canvas!==$('#lbCanvas'))return;const eng=lovePortrait(canvas,img,g,{brush:48});if(!eng)return;lbPortrait=eng;eng.start();eng.reveal(reducedMotion?0:1400);loveBrush(canvas,eng);}
+ catch{toast('That photo could not be shown. Try another one.');}
+}
+function renderLoveBuilder(){
+ const box=$('#loveBuilder');if(!box)return;lbDrawnFor=draft;
+ box.innerHTML=loveBuilderHTML();drawLoveBuilderPortrait();updateLoveDock();
+}
+function updateLoveDock(){
+ const name=String(draft.name||'').trim();
+ if($('#dockNote'))$('#dockNote').textContent=name?'I love you portrait · '+name:'Their name and one photo. That’s it.';
+ $('#dockPreview')&&($('#dockPreview').hidden=!(name&&draft.photos?.length));
+ const pr=$('#lbPrice');if(pr){const t=paymentsRequired?priceText():'';pr.hidden=!t;if(t)pr.innerHTML=`Making and previewing are free. You pay <strong>${e(t)}</strong> once, when you’re ready to send it.`;}
+}
+let lbRedraw=0;
+async function addLovePhoto(file){
+ if(!file||lbBusy)return;lbBusy=true;const box=$('#loveBuilder .lb-drop, #loveBuilder .lb-change');if(box)box.textContent='Adding your photo…';
+ try{const src=await compressPhoto(file);draft.photos=[{src,caption:''}];preupload(src,'image');makerStep('l_photo');saveDraft();renderLoveBuilder();$('#lbError').hidden=true;}
+ catch(err){toast(err.message);renderLoveBuilder();}
+ finally{lbBusy=false;}
+}
+function wireLoveBuilder(box){
+ box.addEventListener('change',ev=>{if(ev.target.id==='lbFile'){ev.stopPropagation();addLovePhoto(ev.target.files?.[0]);ev.target.value='';}});
+ box.addEventListener('input',ev=>{
+  const t=ev.target,d=draft;if(t.id==='lbFile')return;
+  if(t.id==='lbName'){d.name=t.value;const r=$('#recipientName');if(r)r.value=t.value;makerStep('l_name');const help=$('#loveBuilder .lb-stage+.wb-help');if(help)help.textContent=`Drag your finger over it. This is what ${t.value.trim()||'they'} will see.`;}
+  else if(t.id==='lbPet'){d.petName=t.value;clearTimeout(lbRedraw);lbRedraw=setTimeout(drawLoveBuilderPortrait,500);}
+  else if(t.id==='lbNote'){d.message=t.value;makerStep('l_note');}
+  else if(t.id==='lbSender')d.sender=t.value;
+  else return;
+  $('#lbError').hidden=true;saveDraft();updateLoveDock();
+ });
+ box.addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-lb]');if(!b)return;ev.preventDefault();const d=draft;
+  if(b.dataset.lb==='photo'){$('#lbFile')?.click();return;}
+  if(b.dataset.lb==='lang'){const keys=loveKeys(d),k=b.dataset.key,on=keys.includes(k);if(on&&keys.length===1){toast('Keep at least one language.');return;}
+   d.words=on?keys.filter(x=>x!==k):[...keys,k];b.classList.toggle('is-on',!on);b.setAttribute('aria-pressed',String(!on));makerStep('l_words');saveDraft();clearTimeout(lbRedraw);lbRedraw=setTimeout(drawLoveBuilderPortrait,400);return;}
+  if(b.dataset.lb==='note'){d.message=personalize(LOVE_NOTES[+b.dataset.i],{name:String(d.name||'').trim()||'you'});const n=$('#lbNote');if(n)n.value=d.message;makerStep('l_note');saveDraft();}
+ });
+}
+function mountLoveBuilder(){
+ const view=$('#creatorView'),form=$('#giftForm');if(!view||!form)return;
+ const on=loveOn();view.classList.toggle('is-love',on);
+ let box=$('#loveBuilder');
+ if(!on){if(box)box.hidden=true;lbPortrait?.destroy();lbPortrait=null;return;}
+ if(!box){form.insertAdjacentHTML('afterbegin','<section class="wb lb" id="loveBuilder" aria-label="Your I love you portrait"></section>');box=$('#loveBuilder');wireLoveBuilder(box);}
+ /* first time here: every language on, and soft music */
+ if(!Array.isArray(draft.words)||!draft.words.length)draft.words=[...LOVE_DEFAULT];
+ if(!draft.music||draft.music==='none')draft.music='dreamy';
+ const fresh=box.hidden||lbDrawnFor!==draft||!box.firstElementChild;box.hidden=false;
+ if(fresh)renderLoveBuilder();else updateLoveDock();
+}
+/* A name and a photo are all a portrait needs; say which is missing, right where it goes. */
+function loveReady(){
+ const d=draft,miss=!String(d.name||'').trim()?['lbName','Add their name.']:!d.photos?.length?['lbFile','Add a photo of them: a close-up of their face works best.']:null;
+ const err=$('#lbError');if(!miss){if(err)err.hidden=true;return true;}
+ if(err){err.textContent=miss[1];err.hidden=false;}
+ const f=miss[0]==='lbFile'?$('#loveBuilder [data-lb="photo"]'):$('#'+miss[0]);if(f){f.scrollIntoView({behavior:reducedMotion?'auto':'smooth',block:'center'});f.focus?.({preventScroll:true});f.classList.remove('wb-shake');void f.offsetWidth;f.classList.add('wb-shake');}
  return false;
 }
 

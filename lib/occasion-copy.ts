@@ -69,4 +69,10 @@ export const HERO: Record<OccasionKey, HeroCopy> = {
     cta: 'Make our wedding invite',
     journey: ['A sealed envelope with their name', 'Marigolds part, your names in gold', 'Every function, with maps', 'A countdown to your big day'],
   },
+  iloveyou: {
+    headingHtml: 'I love you.<br>Written so many times<br>it became <em>you.</em>',
+    lead: 'Their photo, written only with “I love you” in 11 Indian languages. They watch the words become their face, then paint its colours back with a finger.',
+    cta: 'Make their portrait',
+    journey: ['Someone wrote “I love you” for you', 'The words become their face', 'A finger paints their colours back', 'Your note, and a picture to keep'],
+  },
 };

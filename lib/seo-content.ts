@@ -337,4 +337,38 @@ export const PAGES: Record<OccasionKey, OccasionPage> = {
     ],
     related: ['anniversary', 'love', 'congratulations'],
   },
+  iloveyou: {
+    metaTitle: '“I Love You” Portrait From Their Photo | Kholona',
+    metaDescription:
+      'Turn their photo into a portrait written only in “I love you”: Hindi, Bengali, Tamil, Telugu, Marathi and more. They watch it appear, then colour it in.',
+    introHeading: 'Their face, written in “I love you”',
+    intro: [
+      'Upload one photo of them. Kholona rewrites it using nothing but “I love you”: in Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Punjabi, Kannada, Malayalam, Urdu and English, thousands of times, until the words become their face.',
+      'When they open it, the words write themselves across a dark screen and their portrait appears. They drag a finger over it and the words turn to the real colours of the photo. Then your note, and a picture of the portrait to keep.',
+    ],
+    goodFor: [
+      'Saying it in the language they grew up with, and every other one',
+      'Anniversaries, birthdays and no-reason days',
+      'Long-distance partners who miss each other’s faces',
+      'Someone who keeps every photo, and would love one made of words',
+      'A first “I love you”, said a little differently',
+    ],
+    starters: [
+      'I could say it every day for the rest of my life, and it still would not be enough.',
+      'In every language I know, and a few I had to look up: I love you.',
+      'This is what you look like to me. Made of love, every single bit.',
+    ],
+    tips: [
+      { title: 'Choose a close-up', body: 'A face filling most of the photo, with a plain background and good light, gives the sharpest portrait.' },
+      { title: 'Add a pet name', body: 'Add the name only you call them. It hides among the words, for them to find.' },
+      { title: 'Pick their languages', body: 'Keep all eleven, or choose the ones that mean something to the two of you.' },
+    ],
+    faqs: [
+      { q: 'Which photo works best?', a: 'A close-up of their face with a plain, darker background and soft light. Group photos and faraway shots come out less clear.' },
+      { q: 'Which languages are included?', a: 'English, Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Punjabi, Kannada, Malayalam and Urdu by default. You can also add Odia, French, Spanish, Korean and Japanese, or keep only a few.' },
+      { q: 'Can they save it?', a: 'Yes. At the end they can save the coloured portrait as a picture for their phone or their story.' },
+      { q: 'Is the photo private?', a: 'It is only shown to people with the gift’s link, and it is deleted when the gift is deleted.' },
+    ],
+    related: ['love', 'anniversary', 'proposal'],
+  },
 };

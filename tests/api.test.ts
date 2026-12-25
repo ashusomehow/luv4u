@@ -47,10 +47,10 @@ beforeEach(() => {
 });
 
 describe('config', () => {
-  it('advertises product, version, hosted mode and all 9 occasions', async () => {
+  it('advertises product, version, hosted mode and all 10 occasions', async () => {
     const data = await (await getConfig()).json();
     expect(data).toMatchObject({ product: 'luv4u', version: 3, hosted: true });
-    expect(data.occasions).toHaveLength(9);
+    expect(data.occasions).toHaveLength(10);
     expect(data.occasions).toContain('wedding');
     expect(data.mediaBase).toBe('https://fake.supabase.co/storage/v1/object/public/gift-media/gifts/');
   });
@@ -107,6 +107,12 @@ describe('creating gifts', () => {
     expect(data.gift).toMatchObject({ family1: 'Sharma', music: 'shehnai', musicStart: 48 });
     expect(data.gift.family2).toHaveLength(40);
     expect((await (await create({ id: 'b1b2c3d4e5f6a1b2c3d4e5f6', editKey: 'e'.repeat(64), gift: gift({ musicStart: -5 }) })).json()).gift.musicStart).toBe(0);
+  });
+
+  it('keeps an I love you portrait’s languages and pet name, and drops anything unknown', async () => {
+    const data = await (await create({ gift: gift({ occasion: 'iloveyou', words: ['hi', 'ta', 'xx', 7, 'en'], petName: '  Babu the very best little one  ' }) })).json();
+    expect(data.gift.words).toEqual(['hi', 'ta', 'en']);
+    expect(data.gift.petName).toBe('Babu the very best l');
   });
 
   it('is idempotent for the same key and refuses a different key', async () => {

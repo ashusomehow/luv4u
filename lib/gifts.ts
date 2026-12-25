@@ -179,6 +179,10 @@ export function normalizeGift(input: unknown, id: string): Gift {
   gift.occasion = occasion as OccasionKey;
 
   if (occasion === 'wedding') normalizeWedding(gift);
+  if (occasion === 'iloveyou') {
+    gift.words = (Array.isArray(gift.words) ? gift.words : []).filter((w): w is string => typeof w === 'string' && LOVE_WORD_KEYS.includes(w)).slice(0, 16);
+    gift.petName = clip(gift.petName, 20);
+  }
   const start = Math.round(Number(gift.musicStart));
   gift.musicStart = Number.isFinite(start) ? Math.min(900, Math.max(0, start)) : 0;
   if (Array.isArray(gift.photos)) gift.photos = gift.photos.slice(0, 4);
@@ -190,6 +194,9 @@ export function normalizeGift(input: unknown, id: string): Gift {
 }
 
 const clip = (v: unknown, max: number): string => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+
+/** The languages an "I love you" portrait can be written in (public/legacy/app.js LOVE_WORDS has the words). */
+const LOVE_WORD_KEYS = ['en', 'hi', 'bn', 'ta', 'te', 'mr', 'gu', 'pa', 'kn', 'ml', 'ur', 'or', 'fr', 'es', 'ko', 'ja'];
 
 /** A wedding invite: the second name, each side's family (who is inviting), the families line, the city, the wedding date, the hashtag and blessing, and up to eight functions. */
 function normalizeWedding(gift: Gift): void {
