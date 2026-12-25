@@ -181,3 +181,34 @@ one-time signed Storage URL; the browser PUTs the file straight to it (with a pr
 Needs migration `0011_song_uploads.sql` (bucket limit 12 MB, M4A types). `GET /api/gifts/:id/calendar[?e=n]` serves the functions as a calendar file (unlocked invites only,
 India time). Styles: `app/wedding.css`. Funnel: `guest_links_made`, `story_card_saved`. Next: RSVP per function, more
 palettes, Hindi wording.
+
+## The I love you portrait
+
+Their photo, written using only “I love you” in 11 Indian languages. The recipient watches the words become their face,
+then paints the photo’s real colours back in with a finger. It lives at `/for/i-love-you` and under **New** at the top of
+the home page's gift grid. The internal key is `iloveyou`. It is our own build, inspired by a text-portrait idea; no outside code or assets.
+
+### What they see
+
+| Step | What happens |
+|---|---|
+| Opening | A dark night screen, “I love you” in many scripts drifting up, “For Riya · Someone wrote *“I love you”* for you. Again and again. In 11 languages.” and one beating heart. **One tap** opens it (no press and hold). |
+| Portrait | The words write themselves across the screen in about 3 seconds while a counter runs (“898 times · in 11 languages”). Each word is a stencil: the photo shows through every letter, in a rose-tinted black and white. A guided sweep shows the colour brush, then “Drag your finger across it ♡”. Where the finger goes the words take the photo's real colours, then fade back slowly. |
+| Ending | The whole portrait turns to colour, then “*Dear Riya,*”, the note and the sign-off, plus **Send a little reply**, **Save the portrait** (a 1080×1920 picture for the phone or story, made on the device) and **Watch again**. |
+| Reply | The usual reactions, with I love you replies. |
+
+### What the maker does (under a minute)
+
+1. **Their name.**
+2. **Their photo.** One big button. The live portrait appears right in the card, and the maker can paint it with a finger, exactly what the recipient will see.
+3. **Languages** (optional): all 11 Indian languages are on; Odia, French, Spanish, Korean and Japanese can be added. A **pet name** (optional) hides among the words.
+4. **A note** (optional), with three ready-made ones, and the sign-off.
+
+A name and a photo are all it needs. If either is missing, the message appears in place and the field is focused.
+
+Data (validated on the server in `lib/gifts.ts`): `words` (up to 16 known language keys) and `petName` (≤ 20). The photo
+is the gift's first photo (`photos[0]`). The sample uses `public/legacy/love-sample.jpg`, an illustration rather than a
+real person. Engine: `lovePortrait()` in `public/legacy/app.js`. It draws the words once into a mask, then each frame does one
+composite for the brush. This stays smooth on budget phones, and the device pixel ratio is capped at 2. If a photo
+cannot be read (a foreign image without CORS), the gift shows the photo itself. Styles: `app/love.css`. Funnel:
+`creator_step` `l_name`, `l_photo`, `l_words`, `l_note`, and `story_card_saved` with `kind: iloveyou`.

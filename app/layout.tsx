@@ -10,6 +10,7 @@ import './gift.css';
 import './sorry.css';
 import './birthday.css';
 import './wedding.css';
+import './love.css';
 import './seo.css';
 import './legal.css';
 

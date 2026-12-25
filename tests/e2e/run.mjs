@@ -91,6 +91,7 @@ try {
   await page.goto(APP + '/', { waitUntil: 'load' }); await page.waitForSelector('#homeView');
   assert.equal(await page.locator('.occasion-grid .occasion-card').count(), 8, 'eight gift cards');
   assert.equal(await page.locator('.bigday-row .occasion-card[data-occasion="wedding"]').count(), 1, 'and the wedding invite under Big days');
+  assert.equal(await page.locator('.newgift-row .occasion-card[data-occasion="iloveyou"]').count(), 1, 'and the I love you portrait under New');
   await page.goto(APP + '/for/miss-you', { waitUntil: 'load' }); await page.waitForTimeout(800);
   assert.match(await page.title(), /Miss You Website/);
 
@@ -350,7 +351,7 @@ try {
   // 5d. Every gift, played the way a delighted recipient would: one gesture per moment, and the budget of touches never grows.
   //     (Counts include the envelope and every optional "continue" shortcut, so they are an upper bound: most scenes carry on by themselves.)
   {
-    const BUDGET = { birthday: 5, proposal: 7, love: 4, apology: 9, anniversary: 6, thanks: 4, congratulations: 4, missyou: 4, wedding: 4 };
+    const BUDGET = { birthday: 5, proposal: 7, love: 4, apology: 9, anniversary: 6, thanks: 4, congratulations: 4, missyou: 4, wedding: 4, iloveyou: 3 };
     const play = async key => {
       const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent: NORMAL_UA, hasTouch: true, isMobile: true });
       const pg = await ctx.newPage(); pg.setDefaultTimeout(20000); watch(pg, 'journey-' + key);
@@ -360,6 +361,9 @@ try {
         assert.equal(await pg.locator('.we-kicker').innerText(), 'THE SHARMA & VERMA FAMILIES', 'the envelope says who is inviting');
         assert.match(await pg.locator('.we-to').innerText(), /to the wedding of Aanya & Aditya/);
         await pg.locator('.we-envelope').click();
+      } else if (key === 'iloveyou') {                              // the portrait: one tap on the heart, then the words write their face
+        await pg.waitForSelector('.lo-heart'); assert.match(await pg.locator('.lo-title').innerText(), /I love you/);
+        await pg.locator('.lo-heart').click();
       } else {
         await pg.waitForSelector('#sealBtn');
         const box = await pg.locator('#sealBtn').boundingBox();
@@ -369,7 +373,7 @@ try {
       let touches = 1;                                            // the envelope: one press and hold lights the room by itself
       const picks = ['[data-v3="proposal-answer"][data-answer="yes"]:not([aria-pressed="true"])', '[data-v3="sorry-meter"]:not([disabled])', '.sorry-coupons:not(:has(.claimed)) [data-v3="coupon"]', '[data-v3="forgive-yes"]:not([disabled])', '.heart-notes:not(:has(.revealed)) [data-v3="heart-note"]', '.gratitude-petals:not(:has([aria-pressed="true"])) [data-v3="flower"]',
         '[data-story="blow"]:not(.extinguished):not([disabled])', '[data-story="open-gift"]:not(.opened):not([disabled])', '[data-v3="untie-ribbon"]:not(.opened):not([disabled])', '[data-v3="send-hug"]:not([disabled])',
-        '[data-v3="reveal-question"]:not([disabled])', '#storyBook', '#storyScene .story-btn[data-story="next"]', '#storyScene .story-soft-skip[data-story="next"]'];
+        '[data-v3="reveal-question"]:not([disabled])', '#storyBook', '#storyScene .story-btn[data-story="next"]', '#storyScene .story-soft-skip[data-story="next"]', '#lpPlayer .lp-next:not([hidden])'];
       const sawLit = () => pg.evaluate(() => document.querySelector('#experience').classList.contains('lit'));
       const deadline = Date.now() + 60000, seen = new Set();
       while (Date.now() < deadline) {
@@ -386,8 +390,12 @@ try {
       return { pg, ctx, touches, seen };
     };
     const first = await Promise.all(['birthday', 'love', 'apology', 'proposal'].map(play));
-    const second = await Promise.all(['anniversary', 'thanks', 'congratulations', 'missyou', 'wedding'].map(play));
-    const all = Object.fromEntries([...first, ...second].map((r, i) => [['birthday', 'love', 'apology', 'proposal', 'anniversary', 'thanks', 'congratulations', 'missyou', 'wedding'][i], r]));
+    const second = await Promise.all(['anniversary', 'thanks', 'congratulations', 'missyou', 'wedding', 'iloveyou'].map(play));
+    const all = Object.fromEntries([...first, ...second].map((r, i) => [['birthday', 'love', 'apology', 'proposal', 'anniversary', 'thanks', 'congratulations', 'missyou', 'wedding', 'iloveyou'][i], r]));
+    // the I love you portrait: the words wrote their face (counted), and the ending keeps the portrait as a picture
+    assert.ok([...all.iloveyou.seen].some(c => c.includes('love-portrait-scene')), 'iloveyou: played the portrait');
+    assert.match(await all.iloveyou.pg.locator('#lpCount').innerText(), /^\d[\d,]* times · in 11 languages$/i);
+    assert.equal(await all.iloveyou.pg.locator('[data-v3="love-card"]').count(), 1, 'the ending offers to save the portrait');
     // the wedding invite: the curtain, the names in gold with a countdown, every function with maps and calendar, and the story card
     assert.ok([...all.wedding.seen].some(c => c.includes('invite-scene')), 'wedding: played the poster pages');
     assert.equal(await all.wedding.pg.locator('[data-v3="wedding-card"]').count(), 1, 'the wedding ending offers an “I’m invited” story card');
@@ -430,7 +438,7 @@ try {
 
   // 5e. The preview on the payment page: every gift plays to its very end inside the phone, and the end nudges to unlock.
   {
-    const KEYS = ['birthday', 'proposal', 'love', 'apology', 'anniversary', 'thanks', 'congratulations', 'missyou', 'wedding'];
+    const KEYS = ['birthday', 'proposal', 'love', 'apology', 'anniversary', 'thanks', 'congratulations', 'missyou', 'wedding', 'iloveyou'];
     const HARNESS = '<!doctype html><meta charset="utf-8"><body style="margin:0"><iframe id="f" src="/preview-frame" style="width:390px;height:844px;border:0"></iframe><script>window.__unlock=0;window.addEventListener("message",ev=>{if(ev.data&&ev.data.type==="kholona-embed-ready")ev.source.postMessage({type:"kholona-embed-play",gift:window.__g,price:"₹199"},location.origin);if(ev.data&&ev.data.type==="kholona-embed-unlock")window.__unlock++;});</script></body>';
     const playInPhone = async key => {
       const ctx = await browser.newContext({ viewport: { width: 400, height: 860 }, userAgent: NORMAL_UA }); const pg = await ctx.newPage(); pg.setDefaultTimeout(20000); watch(pg, 'phone-' + key);
@@ -441,7 +449,7 @@ try {
       await fr.locator('[data-story="light"]').click();
       const picks = ['[data-v3="proposal-answer"][data-answer="yes"]:not([aria-pressed="true"])', '[data-v3="sorry-meter"]:not([disabled])', '.sorry-coupons:not(:has(.claimed)) [data-v3="coupon"]', '[data-v3="forgive-yes"]:not([disabled])', '.heart-notes:not(:has(.revealed)) [data-v3="heart-note"]', '.gratitude-petals:not(:has([aria-pressed="true"])) [data-v3="flower"]',
         '[data-story="blow"]:not(.extinguished):not([disabled])', '[data-story="open-gift"]:not(.opened):not([disabled])', '[data-v3="untie-ribbon"]:not(.opened):not([disabled])', '[data-v3="send-hug"]:not([disabled])',
-        '[data-v3="reveal-question"]:not([disabled])', '#storyBook', '#storyScene .story-btn[data-story="next"]', '#storyScene .story-soft-skip[data-story="next"]'];
+        '[data-v3="reveal-question"]:not([disabled])', '#storyBook', '#storyScene .story-btn[data-story="next"]', '#storyScene .story-soft-skip[data-story="next"]', '#lpPlayer .lp-next:not([hidden])'];
       const deadline = Date.now() + 70000; let scene = '';
       while (Date.now() < deadline) {
         scene = (await fr.locator('#storyScene').getAttribute('class')) || '';
@@ -500,6 +508,24 @@ try {
     assert.deepEqual(await (await fetch(`${LOCKED_APP}/api/gifts/${made.id}/owner`, { headers: { authorization: `Bearer ${made.key}` } })).json().then(r => [r.gift.family1, r.gift.family2, r.gift.music]), ['Sharma', 'Verma family', 'sitar'], 'the families and the music are saved');
     assert.equal((await fetch(`${LOCKED_APP}/api/gifts/${made.id}`, { method: 'DELETE', headers: { authorization: `Bearer ${made.key}` } })).status, 200);
     await wctx.close();
+  }
+  { // the I love you portrait maker: a name and one photo, each asked for where it goes, and the live portrait in the photo card
+    const lctx = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent: NORMAL_UA, extraHTTPHeaders: { 'x-forwarded-for': '203.0.113.66' } }); const lp = await lctx.newPage(); lp.setDefaultTimeout(15000); watch(lp, 'love-maker');
+    await lp.goto(LOCKED_APP + '/#make=iloveyou', { waitUntil: 'load' }); await lp.waitForSelector('#lbName');
+    assert.equal(await lp.locator('#giftForm > :not(#loveBuilder)').evaluateAll(els => els.filter(el => el.offsetParent).length), 0, 'only the portrait maker shows');
+    await lp.click('#createGiftBtn'); assert.match(await lp.locator('#lbError').innerText(), /their name/);
+    await lp.locator('#lbName').click(); await lp.keyboard.type('Riya', { delay: 20 });
+    assert.equal(await lp.inputValue('#lbName'), 'Riya', 'typing keeps going in the same field');
+    await lp.click('#createGiftBtn'); assert.match(await lp.locator('#lbError').innerText(), /photo/);
+    await lp.setInputFiles('#lbFile', 'public/legacy/love-sample.jpg'); await lp.waitForSelector('#lbCanvas');
+    await lp.locator('[data-lb="lang"][data-key="ur"]').click();
+    await lp.click('#createGiftBtn'); await lp.waitForSelector('#shareView:not([hidden]) #payGo', { timeout: 25000 });
+    const made = await lp.evaluate(() => JSON.parse(localStorage.getItem('luv4u.library.v2'))[0]);
+    const saved = (await (await fetch(`${LOCKED_APP}/api/gifts/${made.id}/owner`, { headers: { authorization: `Bearer ${made.key}` } })).json()).gift;
+    assert.equal(saved.occasion, 'iloveyou'); assert.equal(saved.words.length, 10, 'one language taken off'); assert.ok(!saved.words.includes('ur'));
+    assert.match(saved.photos[0].src, /\/gifts\//, 'the photo is stored with the gift');
+    assert.equal((await fetch(`${LOCKED_APP}/api/gifts/${made.id}`, { method: 'DELETE', headers: { authorization: `Bearer ${made.key}` } })).status, 200);
+    await lctx.close();
   }
   { // Instagram's browser: the unlock page offers "Pay in Chrome"; the real browser opens the same unlock page from a sealed link,
     // a retargeting ad (?back=1) brings the waiting gift straight back, and the maker reports its milestones

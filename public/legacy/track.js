@@ -21,7 +21,7 @@
   }
   let source = {}; try { source = JSON.parse(store('luv4u.src') || '{}'); } catch {}
 
-  const slugToKey = { 'birthday-wish': 'birthday', 'romantic-proposal': 'proposal', 'show-your-love': 'love', 'sorry-gift': 'apology', 'apology-card': 'apology', anniversary: 'anniversary', 'thank-you': 'thanks', congratulations: 'congratulations', 'miss-you': 'missyou', 'wedding-invite': 'wedding' };
+  const slugToKey = { 'birthday-wish': 'birthday', 'romantic-proposal': 'proposal', 'show-your-love': 'love', 'sorry-gift': 'apology', 'apology-card': 'apology', anniversary: 'anniversary', 'thank-you': 'thanks', congratulations: 'congratulations', 'miss-you': 'missyou', 'wedding-invite': 'wedding', 'i-love-you': 'iloveyou' };
   let occasion = '';
   const inferOccasion = () => {
     const exp = document.getElementById('experience');

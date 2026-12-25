@@ -9,7 +9,8 @@ export type OccasionKey =
   | 'thanks'
   | 'congratulations'
   | 'missyou'
-  | 'wedding';
+  | 'wedding'
+  | 'iloveyou';
 
 export interface Occasion {
   slug: string;
@@ -112,6 +113,16 @@ export const OCCASIONS: Record<OccasionKey, Occasion> = {
     title: 'Your wedding invite',
     description: 'A wedding invite your guests open like a wax-sealed envelope: story pages for every function, maps, calendar, your song, and a personal link for each guest.',
     seo: 'Create a digital wedding invitation: a wax-sealed envelope from your families, story pages for Haldi, Mehendi, Sangeet and the wedding with Google Maps and calendar, Hindi wedding music, and a personal link for every guest.',
+  },
+  iloveyou: {
+    slug: 'i-love-you',
+    label: 'I love you portrait',
+    short: 'I love you',
+    symbol: '♥',
+    vibe: 'Romantic',
+    title: 'Their face, in I love you',
+    description: 'Their photo, written only with “I love you” in 11 Indian languages. They watch the words become their face, then paint its colours back with a finger.',
+    seo: 'Make an “I love you” portrait: upload their photo and it is rewritten with “I love you” in Hindi, Bengali, Tamil, Telugu, Marathi and more. They watch their face appear and colour it in with a finger.',
   },
 };
 
