@@ -437,6 +437,29 @@ try {
     for (const r of [...first, ...second]) await r.ctx.close();
   }
 
+  // 5d2. A birthday with photos on a short phone (Instagram's in-app browser is about 360x640): the photo step's
+  // button must be on screen and tappable, and the gift must carry on past it. It once hid below the visible area.
+  {
+    const src = 'data:image/jpeg;base64,' + fs.readFileSync('public/legacy/love-sample.jpg').toString('base64');
+    const SHORT = '<!doctype html><meta charset="utf-8"><body style="margin:0"><iframe id="f" src="/preview-frame" style="width:360px;height:640px;border:0"></iframe><script>window.addEventListener("message",ev=>{if(ev.data&&ev.data.type==="kholona-embed-ready")ev.source.postMessage({type:"kholona-embed-play",gift:window.__g,price:"₹199"},location.origin);});</script></body>';
+    const sctx = await browser.newContext({ viewport: { width: 360, height: 640 }, userAgent: NORMAL_UA }); const sp = await sctx.newPage(); sp.setDefaultTimeout(20000); watch(sp, 'short-photos');
+    await sp.route('**/__short', r => r.fulfill({ contentType: 'text/html; charset=utf-8', body: SHORT }));
+    await sp.addInitScript(g => { window.__g = g; }, { version: 3, id: 'b'.repeat(24), name: 'Priya', occasion: 'birthday', vibe: 'Cute', message: 'Happy birthday!', sender: 'Ashu', photos: [{ src, caption: '' }, { src, caption: '' }, { src, caption: '' }], memories: [], voice: '', music: 'none', fun: 'none', server: true });
+    await sp.goto(`${APP}/__short`, { waitUntil: 'load' });
+    const fr = sp.frameLocator('#f'); await fr.locator('[data-story="light"]').click();
+    const deadline = Date.now() + 40000;
+    while (Date.now() < deadline && !/photos-scene/.test((await fr.locator('#storyScene').getAttribute('class')) || '')) {
+      for (const sel of ['[data-story="blow"]:not(.extinguished):not([disabled])', '#storyScene .story-btn[data-story="next"]', '#storyScene .story-soft-skip[data-story="next"]']) { const l = fr.locator(sel).first(); if (await l.count() && await l.isVisible()) { await l.click({ timeout: 2000 }).catch(() => {}); break; } }
+      await sp.waitForTimeout(500);
+    }
+    assert.match((await fr.locator('#storyScene').getAttribute('class')) || '', /photos-scene/, 'reached the photos');
+    await sp.waitForTimeout(2200); /* the polaroids land */
+    const next = fr.locator('#storyScene > .story-btn[data-story="next"]');
+    assert.equal(await next.evaluate(b => { const r = b.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.bottom <= innerHeight && !!hit && b.contains(hit); }), true, 'the photo step button is on screen and tappable');
+    await next.click({ trial: false }); await sp.waitForFunction(() => !/photos-scene/.test(document.querySelector('#f').contentDocument.querySelector('#storyScene').className));
+    await sctx.close();
+  }
+
   // 5e. The preview on the payment page: every gift plays to its very end inside the phone, and the end nudges to unlock.
   {
     const KEYS = ['birthday', 'proposal', 'love', 'apology', 'anniversary', 'thanks', 'congratulations', 'missyou', 'wedding', 'iloveyou'];
