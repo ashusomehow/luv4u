@@ -75,3 +75,6 @@
 /* The safety net for every gift: when a step is taller than the screen, its next button stays pinned at the bottom of
    the visible area instead of hiding below it, so a gift can never look stuck. When everything fits, nothing changes. */
 .story-scroll .story-scene>.story-btn[data-story=next]{position:sticky;bottom:14px;z-index:3}
+/* Wrapped numbers never break mid-number ("1,83,76" / "8"): they stay on one line and shrink to fit the card by their length. */
+.wrapped-slide{container-type:inline-size}
+.w-count{white-space:nowrap;overflow-wrap:normal;font-size:min(clamp(48px,15vw,78px),calc(160cqi / var(--len,6)))}
