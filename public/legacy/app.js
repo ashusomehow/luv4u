@@ -2110,7 +2110,7 @@ function previewOccasion(key=homeOccasion){
  const o=OCCASIONS[key]||OCCASIONS.love;previewScrollY=window.scrollY;
  const g={...emptyDraft(),occasion:key,name:'you',vibe:o.vibe,branch:false};
  if(key==='wedding'){const day=new Date(Date.now()+40*864e5).toISOString().slice(0,10),venue='Jai Mahal Palace, Jaipur';Object.assign(g,{name:'Aanya',partner:'Aditya',family1:'Sharma',family2:'Verma',music:'shehnai',weddingDate:day,city:'Jaipur',families:W_LINES[0],hashtag:'#AanyaWedsAditya',blessing:'shubh',events:['Haldi','Sangeet','Wedding'].map(t=>({...defaultEvent(t,{weddingDate:day,events:[]}),venue}))});}
- if(key==='iloveyou')Object.assign(g,{name:'Riya',sender:'Aditya',petName:'Babu',words:[...LOVE_DEFAULT],music:'dreamy',photos:[{src:loveSample(),caption:''}],message:personalize(LOVE_NOTES[0],{name:'Riya'})});
+ if(key==='iloveyou')Object.assign(g,{name:'Riya',sender:'Aditya',petName:'',words:[...LOVE_DEFAULT],music:'dreamy',photos:[{src:loveSample(),caption:''}],message:personalize(LOVE_NOTES[0],{name:'Riya'})});
  if(key==='birthday'){const t=new Date();g.birthDate=`${t.getFullYear()-21}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;}
  startExperience(g,{preview:true,returnView:'home'});
 }
@@ -3219,7 +3219,6 @@ function loadLoveImage(src){
 }
 /* The photo keeps its own shape between 3:5 and about 4:5 (a square or wide photo is trimmed at the sides, which keeps
    the face big); the frame is fitted inside whatever space there is. */
-const erf=x=>{const t=1/(1+.3275911*Math.abs(x)),y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return x<0?-y:y;};
 const loveAspect=img=>Math.min(.85,Math.max(.6,img.naturalWidth/img.naturalHeight));
 const loveFit=(aspect,maxW,maxH)=>{let w=maxW,h=w/aspect;if(h>maxH){h=maxH;w=h*aspect;}return [Math.max(80,Math.floor(w)),Math.max(100,Math.floor(h))];};
 /* The word hidden among the "I love you"s: their pet name, else their name. */
@@ -3255,15 +3254,15 @@ function lovePortrait(canvas,img,g,opts={}){
  const [maskC,kx]=mk();kx.font=FONT;kx.textBaseline='middle';kx.fillStyle='#fff';
  const keys=loveKeys(g),secret=loveSecret(g),rand=seeded(String(g.id||'')+(g.name||'')+secret+keys.join('')+W),words=[],widths={};
  const width=t=>widths[t]??(widths[t]=kx.measureText(t).width);
- for(let y=line/2;y<H+line;y+=line){let x=-rand()*font*4;while(x<W){const special=secret&&rand()<.028,text=special?secret:LOVE_WORDS[keys[(rand()*keys.length)|0]][1],w=width(text);words.push({text,x,y,w,special,order:y/H+rand()*.1});x+=w+gap;}}
+ for(let y=line/2;y<H+line;y+=line){let x=-rand()*font*4;while(x<W){const special=secret&&rand()<.028,text=special?secret:LOVE_WORDS[keys[(rand()*keys.length)|0]][1],w=width(text);words.push({text,x,y,w,special,order:y/H+rand()*.1,z:0});x+=w+gap;}}
  words.sort((a,b)=>a.order-b.order);
- const rows=[];for(const wd of words){const ri=Math.round((wd.y-line/2)/line);(rows[ri]||(rows[ri]=[])).push(wd);}rows.forEach(r=>r.sort((p,q)=>p.x-q.x));
  const specials=words.filter(w=>w.special&&w.x>-w.w*.5&&w.x+w.w<W+w.w*.5&&w.y>0&&w.y<H);
  const BG=opts.bg||'#0b0610';
  const [baseC,bx]=mk(),[colText,tx]=mk(),[paintC,pc]=mk(),[tmpC,qx]=mk();
  const compose=(o,photo,upto=H)=>{o.globalCompositeOperation='source-over';o.clearRect(0,0,W,H);o.drawImage(maskC,0,0);o.globalCompositeOperation='source-in';o.drawImage(photo,0,0);o.globalCompositeOperation='destination-over';o.globalAlpha=.22;const lim=Math.max(1,Math.min(H,Math.round(upto)));o.drawImage(photo,0,0,W,lim,0,0,W,lim);o.globalAlpha=1;o.fillStyle=BG;o.fillRect(0,0,W,H);o.globalCompositeOperation='source-over';};
  const mark=(o,wd)=>{o.save();o.font=FONT;o.textBaseline='middle';o.shadowColor='#ff3d7f';o.shadowBlur=5*dpr;o.fillStyle='#ff9fbd';o.fillText(wd.text,wd.x,wd.y);o.restore();};
- let drawn=0,raf=0,alive=true,coloured=false,brush=null,painted=false,guide=false,front=null,lensK=0,lensAt=null,lensOff=0;
+ let drawn=0,raf=0,alive=true,coloured=false,brush=null,painted=false,guide=false,front=null,lensK=0,lensAt=null;
+ const lifted=new Set(),sg2=(38*dpr)**2;let touchLift=0;
  /* the photo's colour under a point, lifted a little so a raised word glows */
  const colourAt=(x,y)=>{const i=((Math.max(0,Math.min(H-1,y|0)))*W+Math.max(0,Math.min(W-1,x|0)))*4;return [Math.min(255,c[i]*1.15+30)|0,Math.min(255,c[i+1]*1.15+22)|0,Math.min(255,c[i+2]*1.15+28)|0];};
  const R=(opts.brush||56)*dpr;
@@ -3274,26 +3273,29 @@ function lovePortrait(canvas,img,g,opts={}){
   ctx.drawImage(baseC,0,0);
   if(painted&&!coloured){qx.globalCompositeOperation='source-over';qx.clearRect(0,0,W,H);qx.drawImage(paintC,0,0);qx.globalCompositeOperation='source-in';qx.drawImage(colText,0,0);ctx.drawImage(tmpC,0,0);}
   if(front!==null){const y=front*H,gr=ctx.createLinearGradient(0,y-line*5,0,y+line);gr.addColorStop(0,'rgba(255,122,165,0)');gr.addColorStop(.8,'rgba(255,150,190,.28)');gr.addColorStop(1,'rgba(255,122,165,0)');ctx.fillStyle=gr;ctx.fillRect(0,y-line*5,W,line*6);}
-  /* The Dock: the row of words under the pointer magnifies like the Mac Dock. Words grow upward from their line and push
-     their neighbours aside (each word's place is the integral of the zoom, so they never overlap), while the row's ends
-     stay pinned to the frame. Between two rows, both share the effect, so moving up and down stays smooth. */
-  lensK+=((brush?1:0)-lensK)*.2;if(brush)lensAt={x:brush.x,y:brush.y-lensOff*dpr};
-  if(lensK>.02&&lensAt){
-   const lx=lensAt.x,ly=lensAt.y,sg=46*dpr,SP=.8862*sg,r0=Math.floor((ly-line/2)/line);
+  /* The lift: like the Mac Dock, the word under the pointer rises and grows (up to 2.6x), its closest neighbours a
+     little less, right where the pointer is. Each word eases up and back down on its own, so moving around stays smooth
+     and nothing else on the canvas changes. A lifted word sits on a soft rounded backing with a shadow, so it reads
+     cleanly over the words behind it. */
+  if(brush){lensAt={x:brush.x,y:brush.y};lensK=1;}else lensK=0;
+  const ri=lensAt?Math.round((lensAt.y-line/2)/line):-9;
+  for(const wd of words){
+   let t=0;
+   if(lensK&&Math.abs(wd.y-lensAt.y)<line*1.6){const dx=wd.x+wd.w/2-lensAt.x,dr=Math.round((wd.y-line/2)/line)-ri;if(dr===0)t=Math.exp(-dx*dx/(sg2*Math.max(1,wd.w/(font*6))));else if(Math.abs(dr)===1)t=.28*Math.exp(-dx*dx/(sg2*.5));}
+   if(t>wd.z+.001||wd.z>.001){wd.z+=(t-wd.z)*(t>wd.z?.28:.16);if(wd.z<.002)wd.z=0;if(wd.z)lifted.add(wd);else lifted.delete(wd);}
+  }
+  if(lifted.size){
+   const list=[...lifted].sort((p,q)=>p.z-q.z);
    ctx.save();ctx.font=FONT;ctx.textAlign='center';ctx.textBaseline='middle';
-   for(const ri of [r0,r0+1].sort((p,q)=>Math.abs(line/2+q*line-ly)-Math.abs(line/2+p*line-ly))){
-    const row=rows[ri];if(!row)continue;
-    const ry=line/2+ri*line,wv=Math.max(0,1-Math.abs(ry-ly)/line),sm=wv*wv*(3-2*wv),amp=2*sm*sm*lensK;if(amp<.02)continue;
-    const F=u=>u+amp*SP*erf(u/sg),kR=(W-lx)/Math.max(1,F(W-lx)),kL=lx/Math.max(1,F(lx));
-    ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=Math.min(1,amp*1.4);ctx.fillStyle=BG;ctx.fillRect(0,ry-line*.55,W,line*1.1);
-    const placed=row.map(wd=>{const u=wd.x+wd.w/2-lx,k=u>0?kR:kL,sc=(1+amp*Math.exp(-u*u/(sg*sg)))*k;return {wd,x:lx+F(u)*k,sc};}).sort((p,q)=>p.sc-q.sc);
-    for(const {wd,x,sc} of placed){
-     const y=ry-(sc-1)*line*.5,t=Math.max(0,Math.min(1,(sc-1)*1.6)),[r,g,b]=colourAt(wd.x+wd.w/2,wd.y),mi=((Math.max(0,Math.min(H-1,wd.y|0)))*W+Math.max(0,Math.min(W-1,(wd.x+wd.w/2)|0)))*4;
-     ctx.setTransform(sc,0,0,sc,x,y);ctx.globalAlpha=1;
-     if(sc>1.08){ctx.fillStyle='rgba(11,6,16,.9)';ctx.fillRect(-wd.w/2-gap*.3,-line*.5,wd.w+gap*.6,line);ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillText(wd.text,0,dpr*1.2/sc);}
-     ctx.fillStyle=wd.special?'#ff9fbd':`rgb(${(m[mi]+(r-m[mi])*t)|0},${(m[mi+1]+(g-m[mi+1])*t)|0},${(m[mi+2]+(b-m[mi+2])*t)|0})`;
-     ctx.fillText(wd.text,0,0);
-    }
+   for(const wd of list){
+    const z=wd.z,sc=1+1.6*z,cx0=wd.x+wd.w/2,x=cx0,y=wd.y-z*(line*1.6+touchLift),[r,g,b]=colourAt(cx0,wd.y),mi=((Math.max(0,Math.min(H-1,wd.y|0)))*W+Math.max(0,Math.min(W-1,cx0|0)))*4;
+    ctx.setTransform(sc,0,0,sc,x,y);
+    const bw=wd.w+font*.9,bh=line*1.15,rr=bh*.45;
+    ctx.globalAlpha=Math.min(1,z*1.6);ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=10*dpr*z/sc;ctx.shadowOffsetY=3*dpr*z/sc;
+    ctx.fillStyle='rgba(20,9,18,.92)';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(-bw/2,-bh/2,bw,bh,rr);else ctx.rect(-bw/2,-bh/2,bw,bh);ctx.fill();
+    ctx.shadowColor='transparent';ctx.globalAlpha=1;
+    ctx.fillStyle=wd.special?'#ff9fbd':`rgb(${(m[mi]+(r-m[mi])*z)|0},${(m[mi+1]+(g-m[mi+1])*z)|0},${(m[mi+2]+(b-m[mi+2])*z)|0})`;
+    ctx.fillText(wd.text,0,0);
    }
    ctx.restore();
   }
@@ -3327,8 +3329,8 @@ function lovePortrait(canvas,img,g,opts={}){
    const step=()=>{if(!alive)return;const k=reducedMotion||ms<=0?1:Math.min(1,(performance.now()-t0)/ms);bx.globalAlpha=1;bx.drawImage(fromC,0,0);bx.globalAlpha=k;bx.drawImage(colText,0,0);bx.globalAlpha=1;if(k<1)requestAnimationFrame(step);};step();
   },
   brush(x,y){brush=x===null?null:{x:x*dpr,y:y*dpr};},
-  /* on a phone the lens sits above the finger, so the finger does not hide it */
-  lensAbove(px){lensOff=px;},
+  /* under a fingertip a lifted word rises a little higher, so the finger does not cover it */
+  touch(on){touchLift=on?16*dpr:0;},
   guide(on){guide=!!on;if(!on)brush=null;},
   start(){if(!raf)raf=requestAnimationFrame(frame);},
   stop(){cancelAnimationFrame(raf);raf=0;},
@@ -3342,8 +3344,8 @@ function lovePortrait(canvas,img,g,opts={}){
 function loveBrush(canvas,engine,onTouch){
  const pos=ev=>{const r=canvas.getBoundingClientRect(),k=canvas.clientWidth/(r.width||1);return [(ev.clientX-r.left)*k,(ev.clientY-r.top)*k];};
  let down=false;
- canvas.addEventListener('pointerdown',ev=>{down=true;engine.guide(false);engine.lensAbove(ev.pointerType==='touch'?46:0);canvas.setPointerCapture?.(ev.pointerId);engine.brush(...pos(ev));onTouch?.();});
- canvas.addEventListener('pointermove',ev=>{if(down||ev.pointerType==='mouse'){engine.guide(false);if(ev.pointerType==='mouse')engine.lensAbove(0);engine.brush(...pos(ev));onTouch?.();}});
+ canvas.addEventListener('pointerdown',ev=>{down=true;engine.guide(false);engine.touch(ev.pointerType==='touch');canvas.setPointerCapture?.(ev.pointerId);engine.brush(...pos(ev));onTouch?.();});
+ canvas.addEventListener('pointermove',ev=>{if(down||ev.pointerType==='mouse'){engine.guide(false);engine.brush(...pos(ev));onTouch?.();}});
  const up=()=>{down=false;engine.brush(null,null);};
  canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);canvas.addEventListener('pointerleave',up);
 }
@@ -3460,14 +3462,14 @@ function loveBuilderHTML(){
  const d=draft,photo=d.photos?.[0]?.src,keys=loveKeys(d);
  const chip=(text,attrs,on=false)=>`<button type="button" class="wb-chip${on?' is-on':''}" ${attrs}>${text}</button>`;
  return `<div class="wb-card"><h3 class="wb-step"><span>1</span>Who is it for?</h3>
-  <label><small>Their name</small><input class="text-input" id="lbName" maxlength="40" autocomplete="off" autocapitalize="words" placeholder="e.g. Riya" value="${e(d.name||'')}"></label></div>
+  <label><small>What do you call them?</small><input class="text-input" id="lbName" maxlength="20" autocomplete="off" autocapitalize="words" placeholder="e.g. Riya, or Babu" value="${e(d.name||'')}"></label><p class="wb-help">It heads their portrait and hides among the words.</p></div>
  <div class="wb-card"><h3 class="wb-step"><span>2</span>Their photo <small>A close-up of their face works best</small></h3>
   <input type="file" id="lbFile" accept="image/jpeg,image/png,image/webp" hidden>
   ${photo?`<div class="lb-stage"><canvas class="lb-canvas" id="lbCanvas" aria-label="Your portrait, written in I love you"></canvas><button type="button" class="lb-change" data-lb="photo">Change photo</button></div><p class="wb-help">Drag your finger over it. This is what ${e(String(d.name||'').trim()||'they')} will see.</p>`
   :`<button type="button" class="lb-drop" data-lb="photo"><span class="lb-drop-icon" aria-hidden="true">📷</span><b>Choose their photo</b><small>Face close up · plain background · good light</small></button>`}</div>
  <div class="wb-card"><h3 class="wb-step"><span>3</span>“I love you” in… <small>Tap to choose</small></h3>
   <div class="wb-chips small" id="lbLangs">${Object.entries(LOVE_WORDS).map(([k,[n]])=>chip(e(n),`data-lb="lang" data-key="${k}" aria-pressed="${keys.includes(k)}"`,keys.includes(k))).join('')}</div>
-  <label><small>A pet name to hide in the words <i>optional · it lights up for them. Without one, we hide their name</i></small><input class="text-input" id="lbPet" maxlength="20" autocomplete="off" placeholder="e.g. Babu" value="${e(d.petName||'')}"></label></div>
+</div>
  <div class="wb-card"><h3 class="wb-step"><span>4</span>A few words <small>Optional</small></h3>
   <label><small>Your note</small><textarea class="text-area" id="lbNote" maxlength="600" rows="3" placeholder="${e(personalize(LOVE_NOTES[0],{name:String(d.name||'').trim()||'you'}))}">${e(d.message||'')}</textarea></label>
   <div class="wb-chips small">${LOVE_NOTES.map((t,k)=>chip(['Never enough','Every language','Made of love'][k],`data-lb="note" data-i="${k}"`)).join('')}</div>
@@ -3501,8 +3503,7 @@ function wireLoveBuilder(box){
  box.addEventListener('change',ev=>{if(ev.target.id==='lbFile'){ev.stopPropagation();addLovePhoto(ev.target.files?.[0]);ev.target.value='';}});
  box.addEventListener('input',ev=>{
   const t=ev.target,d=draft;if(t.id==='lbFile')return;
-  if(t.id==='lbName'){d.name=t.value;if(!String(d.petName||'').trim()){clearTimeout(lbRedraw);lbRedraw=setTimeout(drawLoveBuilderPortrait,600);}const r=$('#recipientName');if(r)r.value=t.value;makerStep('l_name');const help=$('#loveBuilder .lb-stage+.wb-help');if(help)help.textContent=`Drag your finger over it. This is what ${t.value.trim()||'they'} will see.`;}
-  else if(t.id==='lbPet'){d.petName=t.value;clearTimeout(lbRedraw);lbRedraw=setTimeout(drawLoveBuilderPortrait,500);}
+  if(t.id==='lbName'){d.name=t.value;d.petName='';clearTimeout(lbRedraw);lbRedraw=setTimeout(drawLoveBuilderPortrait,600);const r=$('#recipientName');if(r)r.value=t.value;makerStep('l_name');const help=$('#loveBuilder .lb-stage+.wb-help');if(help)help.textContent=`Drag your finger over it. This is what ${t.value.trim()||'they'} will see.`;}
   else if(t.id==='lbNote'){d.message=t.value;makerStep('l_note');}
   else if(t.id==='lbSender')d.sender=t.value;
   else return;

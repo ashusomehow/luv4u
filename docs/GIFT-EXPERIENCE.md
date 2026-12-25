@@ -193,15 +193,15 @@ then paints the photo’s real colours back in with a finger. It lives at `/for/
 | Step | What happens |
 |---|---|
 | Opening | A dark night screen, “I love you” in many scripts drifting up: “For Riya · **Aditya wrote** *“I love you”* for you. Again and again. In 11 languages.” and one beating heart. **One tap** opens it. |
-| Portrait | “*I love you, Riya*” at the top. The words write themselves from top to bottom in about 3 seconds, with a soft glow where the pen is and a running count, ending as “Aditya wrote it 592 times · 11 languages”. Each word is a stencil of the photo, over a faint ghost of the photo, so the face reads as a whole. Then the **pet name** (or their name, if there is none) lights up in pink wherever it is hidden: “*“Babu” is hidden 14 times*”. A glowing fingertip draws one loop to show the brush. Where their finger goes, the words take the photo's real colours, a little richer than the photo, and stay coloured. Under the pointer (hover on a laptop, just above the finger on a phone) the row of words magnifies like the Mac Dock: words grow up to 3× and rise from their line, push their neighbours aside, and ease back to size. The row's ends stay pinned to the frame. |
+| Portrait | “*I love you, Riya*” at the top. The words write themselves from top to bottom in about 3 seconds, with a soft glow where the pen is and a running count, ending as “Aditya wrote it 592 times · 11 languages”. Each word is a stencil of the photo, over a faint ghost of the photo, so the face reads as a whole. Then the name you call them by lights up in pink wherever it is hidden: “*“Babu” is hidden 14 times*”. A glowing fingertip draws one loop to show the brush. Where their finger goes, the words take the photo's real colours, a little richer than the photo, and stay coloured. Under the pointer (hover or click on a laptop, a finger on a phone), the word right there lifts like an icon in the Mac Dock: it grows up to 2.6×, rises from its place onto a soft rounded backing with a shadow, and turns to the photo's colours. Its closest neighbours lift a little. Each word eases up and back down on its own, and nothing else on the portrait changes. |
 | Ending | The same portrait, scaled down smoothly (never reshaped), turns fully to colour; then “*Dear Riya,*”, the note and the sign-off, **Send a little reply**, **Save the portrait** (a 1080×1920 picture titled “I love you, Riya”, made on the device) and **Watch again**. |
 | Reply | The usual reactions, with I love you replies. |
 
 ### What the maker does (under a minute)
 
-1. **Their name.**
+1. **What do you call them?** One field: their name or a pet name (“Riya, or Babu”). It heads the portrait and hides among the words.
 2. **Their photo.** One big button. The live portrait appears right in the card, and the maker can paint it with a finger, exactly what the recipient will see.
-3. **Languages** (optional): all 11 Indian languages are on; Odia, French, Spanish, Korean and Japanese can be added. A **pet name** (optional) hides among the words.
+3. **Languages** (optional): all 11 Indian languages are on; Odia, French, Spanish, Korean and Japanese can be added. 
 4. **A note** (optional), with three ready-made ones, and the sign-off.
 
 A name and a photo are all it needs. If either is missing, the message appears in place and the field is focused.
