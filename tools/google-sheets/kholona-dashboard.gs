@@ -10,13 +10,16 @@
  *   2. Reload the Sheet. A "Kholona" menu appears. Kholona -> Set up the dashboard (allow access when asked).
  *   3. Paste the access key (REPORT_TOKEN from Vercel) when asked. Done.
  * This file is plain ASCII on purpose (special characters are written as \uXXXX), so it survives any copy and paste.
- * Each morning: type yesterday's spend from Ads Manager in "Ad spend" (and Meta's purchase count if you like).
+ * Each morning: type yesterday's spend for each campaign (Sorry, Birthday, I love you) from Ads Manager in "Ad spend".
+ * Updating an existing sheet: paste the new file over the old one, save, then Kholona -> Set up the dashboard (your data is kept).
  */
 
 const TZ = 'Asia/Kolkata';
 const KEY_PROP = 'KHOLONA_REPORT_KEY';
 const TAB = { settings: 'Settings', spend: 'Ad spend', daily: 'Daily', dash: 'Dashboard', chart: 'Chart data', checkout: 'Checkout', steps: 'Maker steps' };
 const INK = '#3a1f2b', PINK = '#e0457b', SOFT = '#fdf0f4', LINE = '#f1d6df', GOOD_BG = '#e3f5e9', GOOD = '#1e7b45', BAD_BG = '#fde2e1', BAD = '#b3261e', MEH_BG = '#fff4d6';
+/** Your Meta campaigns, each matched to the gift its ads sell (the "Daily" column with that gift's sales). */
+const CAMPAIGNS = [{ name: 'Sorry', sales: 'W' }, { name: 'Birthday', sales: 'V' }, { name: 'I love you', sales: 'X' }];
 const MONEY = '"\u20b9"#,##0', MONEY2 = '"\u20b9"#,##0.00', X = '0.00"x"', PCT = '0%', INT = '#,##0', DATE = 'ddd d mmm yyyy';
 
 /* ------------------------------------------------------------------ menu */
@@ -102,15 +105,18 @@ function explain_(res) {
 function pushSpend_(sheet, base, key) {
   const last = sheet.getLastRow();
   if (last < 2) return { saved: 0, skipped: 0 };
-  const values = sheet.getRange(2, 1, last - 1, 4).getValues();
+  const values = sheet.getRange(2, 1, last - 1, 7).getValues();
   const spend = [];
   let skipped = 0;
   let badDates = 0;
   values.forEach((r) => {
     const date = ymdOf_(r[0]);
     if (!date) { if (r[0] !== '' || r[1] !== '') badDates++; return; }
-    const amount = toNumber_(r[1]);
-    if (amount === undefined) { skipped++; return; }
+    const parts = [r[4], r[5], r[6]].map(toNumber_);
+    let amount = toNumber_(r[1]);
+    if (amount === undefined || parts.some((x) => x === undefined)) { skipped++; return; }
+    const typed = parts.filter((x) => x !== null);
+    if (amount === null && typed.length) amount = Math.round(typed.reduce((a, b) => a + b, 0) * 100) / 100;
     const meta = toNumber_(r[2]);
     spend.push({ date: date, spend: amount, metaPurchases: meta === undefined ? null : Math.round(meta), note: String(r[3] || '').slice(0, 200) });
   });
@@ -159,24 +165,28 @@ function addMissingDates_(sheet) {
   sheet.getRange(2, 1, missing.length, 1).setValues(missing).setNumberFormat(DATE);
   sheet.getRange(2, 2, missing.length, 1).setNumberFormat(MONEY2);
   sheet.getRange(2, 3, missing.length, 1).setNumberFormat(INT);
+  sheet.getRange(2, 5, missing.length, 3).setNumberFormat(MONEY2);
 }
 
 /** Writes the numbers from Supabase into "Daily"; the money columns are formulas, so typed spend shows at once. */
 function writeDaily_(sheet, rows) {
   const last = sheet.getLastRow();
-  if (last >= 2) sheet.getRange(2, 1, last - 1, 26).clearContent();
+  if (last >= 2) sheet.getRange(2, 1, last - 1, DAILY_HEADERS.length).clearContent();
   if (!rows.length) return;
   const out = rows.map((r, i) => {
     const n = i + 2;
     const look = (col) => `=IFNA(IF(VLOOKUP(A${n},'${TAB.spend}'!$A:$C,${col},FALSE)="","",VLOOKUP(A${n},'${TAB.spend}'!$A:$C,${col},FALSE)),"")`;
+    const sp = `'${TAB.spend}'`, part = (c) => `SUMIFS(${sp}!$${c}:$${c},${sp}!$A:$A,A${n})`, has = (c) => `COUNTIFS(${sp}!$A:$A,A${n},${sp}!$${c}:$${c},"<>")`;
+    const spend = `=IF(${look(2).slice(1)}<>"",${look(2).slice(1)},IF(${has('E')}+${has('F')}+${has('G')}=0,"",${part('E')}+${part('F')}+${part('G')}))`;
     return [
-      dateOf_(r.day), look(2), `=IF(B${n}="","",B${n}*(1+GST))`, r.sales, r.revenue, `=E${n}*(1-FEE)`, `=F${n}-N(C${n})`,
+      dateOf_(r.day), spend, `=IF(B${n}="","",B${n}*(1+GST))`, r.sales, r.revenue, `=E${n}*(1-IF(A${n}>=FEE_FROM,FEE,0))`, `=F${n}-N(C${n})`,
       `=IF(N(C${n})>0,F${n}/C${n},"")`, `=IF(AND(N(C${n})>0,D${n}>0),C${n}/D${n},"")`, look(3), `=IF(AND(J${n}<>"",D${n}>0),J${n}/D${n},"")`,
       r.ad_sales, `=D${n}-L${n}`, r.visitors, r.ad_visitors, r.makers, r.gifts_made, r.unlock_views, r.pay_clicks, r.checkouts,
       `=IF(N${n}>0,D${n}/N${n},"")`, r.birthday_sales, r.sorry_sales, `=D${n}-V${n}-W${n}`, r.creator_sales, r.free_unlocks,
+      ...['E', 'F', 'G'].map((c) => `=${part(c)}*(1+GST)`),
     ];
   });
-  sheet.getRange(2, 1, out.length, 26).setValues(out);
+  sheet.getRange(2, 1, out.length, DAILY_HEADERS.length).setValues(out);
 }
 
 function status_(ss, text) {
@@ -203,6 +213,7 @@ function buildSettings_(ss) {
     ['Razorpay fee (incl. GST)', 0.0236, '2% + 18% GST on the fee. Change it if your plan differs.'],
     ['Price', 199, 'Used for break-even before there are sales.'],
     ['Days to load', 120, 'At most 400.'],
+    ['Razorpay fee starts on', new Date(2026, 11, 28), 'Sales before this date had no Razorpay fee, so the fee is taken off only from this date on.'],
   ];
   rows.forEach((r, i) => {
     const row = 3 + i;
@@ -212,6 +223,7 @@ function buildSettings_(ss) {
   });
   s.getRange('B4:B5').setNumberFormat('0.00%');
   s.getRange('B6').setNumberFormat(MONEY);
+  s.getRange('B8').setNumberFormat('d mmm yyyy');
   s.getRange('A10').setValue('Last refreshed').setFontWeight('bold');
   s.getRange('B10').setNumberFormat('d mmm yyyy, h:mm am/pm');
   s.getRange('A11').setValue('Status').setFontWeight('bold');
@@ -219,44 +231,50 @@ function buildSettings_(ss) {
   ss.setNamedRange('GST', s.getRange('B4'));
   ss.setNamedRange('FEE', s.getRange('B5'));
   ss.setNamedRange('PRICE', s.getRange('B6'));
+  ss.setNamedRange('FEE_FROM', s.getRange('B8'));
 }
 
 function buildSpend_(ss) {
   const s = tab_(ss, TAB.spend, 1);
-  s.getRange('A1:D1').setValues([['Date', 'Ad spend \u20b9 (as in Ads Manager, before GST)', 'Meta purchases (optional)', 'Note (optional)']]);
-  header_(s.getRange('A1:D1'));
+  s.getRange('A1:G1').setValues([['Date', 'Ad spend \u20b9 total (leave blank if you fill E\u2013G)', 'Meta purchases (optional)', 'Note (optional)'].concat(CAMPAIGNS.map((c) => c.name + ' \u20b9'))]);
+  header_(s.getRange('A1:G1'));
   s.setFrozenRows(1);
   s.setColumnWidth(1, 150); s.setColumnWidth(2, 250); s.setColumnWidth(3, 190); s.setColumnWidth(4, 320);
-  s.getRange('B1').setNote('Each morning, type yesterday\u2019s "Amount spent" from Ads Manager (all campaigns). Leave a day blank if you did not run ads.');
+  [5, 6, 7].forEach((c) => s.setColumnWidth(c, 170));
+  s.getRange('B1').setNote('Older days: the total of all campaigns. From now on, leave this blank and type each campaign in E\u2013G: the total is worked out for you. If B has a number, it wins.');
+  s.getRange('E1').setNote('Each morning, type yesterday\u2019s "Amount spent" for each campaign from Ads Manager (before GST). Leave a campaign blank if it did not run.');
   s.getRange('C1').setNote('Purchases (or "Website purchases") Ads Manager shows for that day. The dashboard compares it with real sales to show how much Meta misses.');
-  s.getRange('B2:B').setDataValidation(SpreadsheetApp.newDataValidation().requireNumberGreaterThanOrEqualTo(0).setAllowInvalid(false).setHelpText('A number, like 812.40').build());
+  ['B2:B', 'E2:G'].forEach((a) => s.getRange(a).setDataValidation(SpreadsheetApp.newDataValidation().requireNumberGreaterThanOrEqualTo(0).setAllowInvalid(false).setHelpText('A number, like 812.40').build()));
   s.getRange('C2:C').setDataValidation(SpreadsheetApp.newDataValidation().requireNumberGreaterThanOrEqualTo(0).setAllowInvalid(false).setHelpText('A whole number').build());
   s.getRange('A2:A').setNumberFormat(DATE);
   s.getRange('B2:B').setNumberFormat(MONEY2);
+  s.getRange('E2:G').setNumberFormat(MONEY2);
   s.getRange('B2:C').setBackground(SOFT);
+  s.getRange('E2:G').setBackground(SOFT);
   addMissingDates_(s);
 }
 
 const DAILY_HEADERS = [
   ['Date', ''], ['Ad spend (Ads Manager)', 'Typed in "Ad spend"'], ['Ad spend incl. GST', 'What the ads really cost'],
-  ['Sales', 'Real paid orders (Razorpay), by India date'], ['Revenue', 'What buyers paid'], ['Revenue after fees', 'After the Razorpay fee'],
+  ['Sales', 'Real paid orders (Razorpay), by India date'], ['Revenue', 'What buyers paid'], ['Revenue after fees', 'After the Razorpay fee (only from the start date in Settings)'],
   ['Profit', 'Revenue after fees minus ad spend incl. GST'], ['Real ROAS', 'Revenue after fees \u00f7 ad spend incl. GST. Above 1.0x = profit'],
   ['Cost per sale', 'Ad spend incl. GST \u00f7 sales'], ['Meta purchases', 'Typed in "Ad spend" (optional)'], ['Meta saw', 'Meta purchases \u00f7 real sales'],
   ['Sales from ad clicks', 'Buyer arrived from a Meta ad click'], ['Other sales', 'Direct, WhatsApp, creators, or an ad click not kept'],
   ['Visitors', 'People on the site (not gift links)'], ['Visitors from ads', ''], ['Started making', 'Opened the gift maker'], ['Gifts made', ''],
   ['Saw the price', 'Reached the unlock page'], ['Tapped pay', ''], ['Checkouts', 'Payment windows opened'], ['Visitor \u2192 sale', 'Sales \u00f7 visitors'],
   ['Birthday sales', ''], ['Sorry sales', ''], ['Other gift sales', 'Other gift types, or a deleted gift'], ['Creator-code sales', ''], ['Free-code unlocks', 'Not revenue'],
+  ...CAMPAIGNS.map((c) => [c.name + ' ad spend incl. GST', 'Typed per campaign in "Ad spend"']),
 ];
 
 function buildDaily_(ss) {
   const s = tab_(ss, TAB.daily, 2);
-  s.getRange(1, 1, 1, 26).setValues([DAILY_HEADERS.map((h) => h[0])]);
+  s.getRange(1, 1, 1, DAILY_HEADERS.length).setValues([DAILY_HEADERS.map((h) => h[0])]);
   DAILY_HEADERS.forEach((h, i) => { if (h[1]) s.getRange(1, i + 1).setNote(h[1]); });
-  header_(s.getRange(1, 1, 1, 26));
+  header_(s.getRange(1, 1, 1, DAILY_HEADERS.length));
   s.setRowHeight(1, 42);
   s.setFrozenRows(1); s.setFrozenColumns(1);
   s.setColumnWidth(1, 130);
-  const fmt = { A: DATE, B: MONEY, C: MONEY, D: INT, E: MONEY, F: MONEY, G: MONEY, H: X, I: MONEY, J: INT, K: PCT, L: INT, M: INT, N: INT, O: INT, P: INT, Q: INT, R: INT, S: INT, T: INT, U: '0.0%', V: INT, W: INT, X: INT, Y: INT, Z: INT };
+  const fmt = { A: DATE, B: MONEY, C: MONEY, D: INT, E: MONEY, F: MONEY, G: MONEY, H: X, I: MONEY, J: INT, K: PCT, L: INT, M: INT, N: INT, O: INT, P: INT, Q: INT, R: INT, S: INT, T: INT, U: '0.0%', V: INT, W: INT, X: INT, Y: INT, Z: INT, AA: MONEY, AB: MONEY, AC: MONEY };
   Object.keys(fmt).forEach((c) => s.getRange(c + '2:' + c).setNumberFormat(fmt[c]));
   s.getRange('C2:H').setBackground(SOFT);
   const roas = s.getRange('H2:H'), profit = s.getRange('G2:G');
@@ -344,13 +362,18 @@ function buildDashboard_(ss) {
   s.getRange('A7:F22').setBorder(null, null, true, null, null, true, LINE, SpreadsheetApp.BorderStyle.SOLID);
   s.getRange('B7:F22').setHorizontalAlignment('right');
   s.getRange('A8:F10').setFontWeight('bold').setFontSize(12);
-  const profitRow = s.getRange('B9:F9'), roasRow = s.getRange('B10:F10');
+  const profitRow = s.getRange('B9:F9'), roasRow = s.getRange('B10:F10'), campProfit = s.getRange('L16:L18'), campRoas = s.getRange('M16:M18');
   s.setConditionalFormatRules([
     SpreadsheetApp.newConditionalFormatRule().whenNumberLessThan(0).setBackground(BAD_BG).setFontColor(BAD).setRanges([profitRow]).build(),
     SpreadsheetApp.newConditionalFormatRule().whenNumberGreaterThan(0).setBackground(GOOD_BG).setFontColor(GOOD).setRanges([profitRow]).build(),
     SpreadsheetApp.newConditionalFormatRule().whenNumberLessThan(1).setBackground(BAD_BG).setFontColor(BAD).setRanges([roasRow]).build(),
     SpreadsheetApp.newConditionalFormatRule().whenNumberGreaterThanOrEqualTo(1.5).setBackground(GOOD_BG).setFontColor(GOOD).setRanges([roasRow]).build(),
     SpreadsheetApp.newConditionalFormatRule().whenNumberBetween(1, 1.5).setBackground(MEH_BG).setRanges([roasRow]).build(),
+    SpreadsheetApp.newConditionalFormatRule().whenNumberLessThan(0).setFontColor(BAD).setRanges([campProfit]).build(),
+    SpreadsheetApp.newConditionalFormatRule().whenNumberGreaterThan(0).setFontColor(GOOD).setRanges([campProfit]).build(),
+    SpreadsheetApp.newConditionalFormatRule().whenNumberLessThan(1).setBackground(BAD_BG).setFontColor(BAD).setRanges([campRoas]).build(),
+    SpreadsheetApp.newConditionalFormatRule().whenNumberGreaterThanOrEqualTo(1.5).setBackground(GOOD_BG).setFontColor(GOOD).setRanges([campRoas]).build(),
+    SpreadsheetApp.newConditionalFormatRule().whenNumberBetween(1, 1.5).setBackground(MEH_BG).setRanges([campRoas]).build(),
   ]);
 
   // what the numbers say, in plain words (D = last 7 days, E = last 30 days)
@@ -376,6 +399,23 @@ function buildDashboard_(ss) {
     s.setRowHeight(5 + i, 40);
   });
   s.getRange('H5:N12').setBackground(SOFT).setFontColor(INK);
+
+  // by campaign, last 7 days: sales matched by gift type, revenue at the average revenue after fees per sale
+  s.getRange('H14').setValue('By campaign, last 7 days').setFontWeight('bold').setFontColor(PINK).setFontSize(13);
+  s.getRange('H15:N15').setValues([['Campaign', 'Ad spend', 'Sales', 'Revenue', 'Profit', 'Real ROAS', 'Cost per sale']]);
+  header_(s.getRange('H15:N15'));
+  const in7 = (col) => `SUMIFS(${D}!$${col}:$${col},${D}!$A:$A,">="&$D$5,${D}!$A:$A,"<="&$D$6)`;
+  CAMPAIGNS.forEach((c, i) => {
+    const r = 16 + i, spendCol = ['AA', 'AB', 'AC'][i];
+    s.getRange(r, 8, 1, 7).setFormulas([[`="${c.name}"`, `=${in7(spendCol)}`, `=${in7(c.sales)}`, `=J${r}*IF($D$11>0,$D$8/$D$11,PRICE*(1-FEE))`,
+      `=K${r}-I${r}`, `=IF(I${r}>0,K${r}/I${r},"\u2013")`, `=IF(AND(I${r}>0,J${r}>0),I${r}/J${r},"\u2013")`]]);
+    s.getRange(r, 9).setNumberFormat(MONEY); s.getRange(r, 10).setNumberFormat(INT); s.getRange(r, 11, 1, 2).setNumberFormat(MONEY);
+    s.getRange(r, 13).setNumberFormat(X); s.getRange(r, 14).setNumberFormat(MONEY);
+  });
+  s.getRange('H16:H18').setFontWeight('bold');
+  s.getRange('H19:N19').merge().setWrap(true);
+  s.getRange('H19').setValue('Ad spend is what you type per campaign in \u2018Ad spend\u2019 (E\u2013G), incl. GST. Sales are matched by gift: Sorry ad \u2192 sorry gifts, Birthday ad \u2192 birthday gifts, I love you ad \u2192 I love you and other gifts.').setFontColor('#8a6b78').setFontSize(9);
+  s.setRowHeight(19, 34);
   s.setColumnWidth(1, 190);
   for (let c = 2; c <= 6; c++) s.setColumnWidth(c, 112);
   s.setColumnWidth(7, 24);
