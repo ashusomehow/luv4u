@@ -15,7 +15,8 @@ table, not from Meta: the pixel and the Conversions API miss buyers who come bac
 ## Set up once (about 10 minutes)
 
 1. **Supabase:** SQL Editor → New query → paste `supabase/migrations/0010_daily_report.sql` → Run. Then the same for
-   `supabase/migrations/0012_checkout_report.sql` (the Checkout and Maker steps tabs).
+   `supabase/migrations/0012_checkout_report.sql` (the Checkout and Maker steps tabs) and
+   `supabase/migrations/0014_product_report.sql` (sales per product, including products without ads).
 2. **Vercel:** Settings → Environment Variables → add `REPORT_TOKEN` = 32 or more random letters and numbers
    (a password manager's generator is fine). Redeploy. This key can only read the daily numbers and save ad spend;
    `ADMIN_TOKEN` also works but is better kept out of a spreadsheet.
@@ -92,18 +93,25 @@ real sales it saw, visitors, visitor → sale, gifts made, saw the price, tapped
 Charts: ad spend vs revenue, real ROAS by day with the break-even line, sales from ad clicks vs everything else,
 the funnel, sales by gift, profit by day.
 
-**Daily:** every day with every number; the money columns are formulas, so typed spend shows at once.
+- **By product** (period picked): every gift type, with or without ads: sales, from an ad click, organic, revenue after
+  fees, share of sales and the change against the previous period. Products without a campaign are marked 🌱 No ads,
+  so organic sellers stand out. Next to it, **Where sales come from**: a Meta ad click, no ad click (and how much of that
+  is products without ads), creator codes.
 
-**Checkout** (last 7 and last 28 days): for the Instagram / Facebook browser and for Chrome / Safari, by phone (Android,
-iPhone) and on all phones: taps on pay, payment windows opened, closed, failed, paid as the page saw it, taps on "Pay in
-Chrome" and arrivals in the real browser, then **orders opened, orders paid and order → paid**. The last three come from
-our payments table and are the truth; compare order → paid between the two browsers. Below: Razorpay's failure reasons
-(most frequent first) and every day. Phones are known for events from 21 Nov 2026 on; orders always know theirs.
+**Daily:** one row a day with the columns people read: ad spend incl. GST, sales, revenue after fees, profit, real
+ROAS, cost per sale, sales from ad clicks, organic sales, visitors, visitor → sale and Birthday / Sorry / I love you
+sales. Inputs and helper columns sit in collapsed groups (the + above the columns) for the dashboard's formulas.
 
-**Maker steps** (last 28 days): people who opened the maker, typed a name, wrote or picked words, added a photo, voice or
-music (and the wedding maker's cards), pressed Create, were stopped (what was missing) or hit an error, and created the
-gift, per gift type, as counts and as a share of those who opened the maker. The biggest drop between two rows is where
-to work.
+**Checkout** (last 7 and last 28 days): a one-line takeaway (how many orders get paid in the Instagram / Facebook browser
+vs Chrome / Safari), then per browser and phone: tapped pay, payment window opened, closed it, payment failed, tapped
+"Pay in Chrome", **orders opened, orders paid and order → paid** (coloured). The last three come from our payments
+table and are the truth. Below: Razorpay's failure reasons, most frequent first.
+
+**Maker steps** (last 28 days): the biggest drop for the top makers at the top, then one heat-mapped table: the share of
+people who opened each maker who reached each step (gifts opened by fewer than 10 people are under "Other"), the
+biggest drop per maker, and who was stopped at Create (what was missing, or an error).
+
+**Hidden tabs:** Chart data (charts and statistics) and Product data (sales per product per day).
 
 To add these two tabs to a Sheet you already have: paste the new `kholona-dashboard.gs` over the old one in Apps Script,
 save, reload the Sheet, then Kholona → Refresh now.
@@ -113,7 +121,7 @@ save, reload the Sheet, then Kholona → Refresh now.
 | | |
 |---|---|
 | Ad spend incl. GST | typed spend × (1 + GST). Meta bills 18% GST on top; set GST to 0% in Settings if you claim it back. |
-| Revenue after fees | what buyers paid × (1 − Razorpay fee), only for days on or after **Razorpay fee starts on** (Settings, default 28 Dec 2026; earlier sales had no fee). The fee defaults to 2.36% (2% + 18% GST). |
+| Revenue after fees | what buyers paid × (1 − Razorpay fee), only for days on or after **Razorpay fee starts on** (Settings, default 27 Dec 2026; earlier sales had no fee). The fee defaults to 2.36% (2% + 18% GST). |
 | By campaign (Dashboard) | last 7 days per campaign: spend from E–G (incl. GST), sales matched by gift (Sorry ad → sorry gifts, Birthday ad → birthday gifts, I love you ad → I love you and other gifts), revenue = those sales × that day's revenue after fees per sale (Daily AD–AF), profit (Daily AG–AI), real ROAS, cost per sale. A gift's organic sales count for its campaign. |
 | Break-even cost per sale | revenue per sale (last 30 days) × (1 − Razorpay fee): the most a sale may cost in ads incl. GST. Ads Manager's cost per purchase must stay under that ÷ (1 + GST). |
 | Weekday averages | profit and sales per weekday over the last 8 full weeks (Chart data Y–AA). |

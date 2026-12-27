@@ -17,14 +17,14 @@
 const TZ = 'Asia/Kolkata';
 const KEY_PROP = 'KHOLONA_REPORT_KEY', META_TOKEN_PROP = 'KHOLONA_META_TOKEN', META_ACT_PROP = 'KHOLONA_META_ACCOUNT';
 const META_API = 'https://graph.facebook.com/v21.0';
-const TAB = { settings: 'Settings', spend: 'Ad spend', daily: 'Daily', dash: 'Dashboard', chart: 'Chart data', checkout: 'Checkout', steps: 'Maker steps' };
+const TAB = { settings: 'Settings', spend: 'Ad spend', daily: 'Daily', dash: 'Dashboard', chart: 'Chart data', checkout: 'Checkout', steps: 'Maker steps', products: 'Product data' };
 const INK = '#3a1f2b', PINK = '#e0457b', SOFT = '#fdf0f4', LINE = '#f1d6df', GOOD_BG = '#e3f5e9', GOOD = '#1e7b45', BAD_BG = '#fde2e1', BAD = '#b3261e', MEH_BG = '#fff4d6';
 /** Your Meta campaigns, each matched to the gift its ads sell (the "Daily" column with that gift's sales). */
 /* words: a Meta campaign whose name contains one of these fills that column (first match wins). Editable in Settings rows 14-16. */
 const CAMPAIGNS = [
-  { name: 'Sorry', sales: 'W', words: 'sorry, apolog, maaf', color: '#6d5dfc' },
-  { name: 'Birthday', sales: 'V', words: 'birthday, bday, hbd, hpd, january', color: '#f2a33a' },
-  { name: 'I love you', sales: 'X', words: 'love, ily, valentine, propose', color: PINK },
+  { name: 'Sorry', sales: 'W', product: 'apology', words: 'sorry, apolog, maaf', color: '#6d5dfc' },
+  { name: 'Birthday', sales: 'V', product: 'birthday', words: 'birthday, bday, hbd, hpd, january', color: '#f2a33a' },
+  { name: 'I love you', sales: 'X', product: 'iloveyou', words: 'love, ily, valentine, propose', color: PINK },
 ];
 const MONEY = '"\u20b9"#,##0', MONEY2 = '"\u20b9"#,##0.00', X = '0.00"x"', PCT = '0%', INT = '#,##0', DATE = 'ddd d mmm yyyy';
 
@@ -135,6 +135,7 @@ function setup() {
   ss.setSpreadsheetLocale('en_IN');
   buildSettings_(ss);
   buildSpend_(ss);
+  if (!ss.getSheetByName(TAB.products)) writeProducts_(ss, []);
   buildDaily_(ss);
   buildChartData_(ss);
   buildDashboard_(ss);
@@ -171,11 +172,12 @@ function refresh() {
 
   const res = UrlFetchApp.fetch(base + '/api/admin/daily?days=' + days, { headers: { Authorization: 'Bearer ' + key }, muteHttpExceptions: true });
   if (res.getResponseCode() !== 200) { status_(ss, explain_(res)); return; }
-  const rows = JSON.parse(res.getContentText()).rows || [];
+  const report = JSON.parse(res.getContentText()), rows = report.rows || [];
+  writeProducts_(ss, report.products || []);
   writeDaily_(ss.getSheetByName(TAB.daily), rows);
   const extra = refreshCheckout_(ss, base, key);
   settings.getRange('B10').setValue(new Date());
-  status_(ss, 'OK \u00b7 ' + rows.length + ' days loaded \u00b7 ad spend saved for ' + pushed.saved + ' day(s)' + (pushed.skipped ? ' \u00b7 ' + pushed.skipped + ' cell(s) in Ad spend are not numbers, so they were skipped' : '') + (pushed.badDates ? ' \u00b7 ' + pushed.badDates + ' date(s) in Ad spend column A are not dates' : '') + extra + metaNote);
+  status_(ss, 'OK \u00b7 ' + rows.length + ' days loaded \u00b7 ad spend saved for ' + pushed.saved + ' day(s)' + (pushed.skipped ? ' \u00b7 ' + pushed.skipped + ' cell(s) in Ad spend are not numbers, so they were skipped' : '') + (pushed.badDates ? ' \u00b7 ' + pushed.badDates + ' date(s) in Ad spend column A are not dates' : '') + extra + metaNote + (report.productsInstalled === false ? ' \u00b7 run migration 0014 to see every product' : ''));
 }
 
 function explain_(res) {
@@ -265,10 +267,10 @@ function writeDaily_(sheet, rows) {
     const sp = `'${TAB.spend}'`, part = (c) => `SUMIFS(${sp}!$${c}:$${c},${sp}!$A:$A,A${n})`, has = (c) => `COUNTIFS(${sp}!$A:$A,A${n},${sp}!$${c}:$${c},"<>")`;
     const spend = `=IF(${look(2).slice(1)}<>"",${look(2).slice(1)},IF(${has('E')}+${has('F')}+${has('G')}=0,"",${part('E')}+${part('F')}+${part('G')}))`;
     return [
-      dateOf_(r.day), spend, `=IF(B${n}="","",B${n}*(1+GST))`, r.sales, r.revenue, `=E${n}*(1-IF(A${n}>=FEE_FROM,FEE,0))`, `=F${n}-N(C${n})`,
+      dateOf_(r.day), spend, `=IF(B${n}="","",B${n}*(1+GST))`, r.sales, r.revenue, `=E${n}*(1-IF(A${n}>=INT(FEE_FROM),FEE,0))`, `=F${n}-N(C${n})`,
       `=IF(N(C${n})>0,F${n}/C${n},"")`, `=IF(AND(N(C${n})>0,D${n}>0),C${n}/D${n},"")`, look(3), `=IF(AND(J${n}<>"",D${n}>0),J${n}/D${n},"")`,
       r.ad_sales, `=D${n}-L${n}`, r.visitors, r.ad_visitors, r.makers, r.gifts_made, r.unlock_views, r.pay_clicks, r.checkouts,
-      `=IF(N${n}>0,D${n}/N${n},"")`, r.birthday_sales, r.sorry_sales, `=D${n}-V${n}-W${n}`, r.creator_sales, r.free_unlocks,
+      `=IF(N${n}>0,D${n}/N${n},"")`, r.birthday_sales, r.sorry_sales, `=IF(COUNTA('${TAB.products}'!A:A)>1,SUMIFS('${TAB.products}'!D:D,'${TAB.products}'!A:A,A${n},'${TAB.products}'!B:B,"iloveyou"),D${n}-V${n}-W${n})`, r.creator_sales, r.free_unlocks,
       ...['E', 'F', 'G'].map((c) => `=${part(c)}*(1+GST)`),
       ...CAMPAIGNS.map((c) => `=IF(D${n}>0,${c.sales}${n}*F${n}/D${n},0)`),
       ...['AA', 'AB', 'AC'].map((c, i) => `=${['AD', 'AE', 'AF'][i]}${n}-${c}${n}`),
@@ -302,7 +304,7 @@ function buildSettings_(ss) {
     ['Razorpay fee (incl. GST)', 0.0236, '2% + 18% GST on the fee. Change it if your plan differs.'],
     ['Price', 199, 'Used for break-even before there are sales.'],
     ['Days to load', 120, 'At most 400.'],
-    ['Razorpay fee starts on', new Date(2026, 11, 28), 'Sales before this date had no Razorpay fee, so the fee is taken off only from this date on.'],
+    ['Razorpay fee starts on', dateOf_('2026-12-27'), 'Sales before this date had no Razorpay fee, so the fee is taken off only from this date on.'],
   ];
   rows.forEach((r, i) => {
     const row = 3 + i;
@@ -313,6 +315,9 @@ function buildSettings_(ss) {
   s.getRange('B4:B5').setNumberFormat('0.00%');
   s.getRange('B6').setNumberFormat(MONEY);
   s.getRange('B8').setNumberFormat('d mmm yyyy');
+  // the fee started on 27 Dec 2026 (an earlier version of this script said 28 Dec), and it is not 0
+  if (ymdOf_(s.getRange('B8').getValue()) === '2026-12-28') s.getRange('B8').setValue(dateOf_('2026-12-27'));
+  if (s.getRange('B5').getValue() === 0) s.getRange('B5').setValue(0.0236);
   s.getRange('A10').setValue('Last refreshed').setFontWeight('bold');
   s.getRange('B10').setNumberFormat('d mmm yyyy, h:mm am/pm');
   s.getRange('A11').setValue('Status').setFontWeight('bold');
@@ -355,10 +360,10 @@ const DAILY_HEADERS = [
   ['Sales', 'Real paid orders (Razorpay), by India date'], ['Revenue', 'What buyers paid'], ['Revenue after fees', 'After the Razorpay fee (only from the start date in Settings)'],
   ['Profit', 'Revenue after fees minus ad spend incl. GST'], ['Real ROAS', 'Revenue after fees \u00f7 ad spend incl. GST. Above 1.0x = profit'],
   ['Cost per sale', 'Ad spend incl. GST \u00f7 sales'], ['Meta purchases', 'Typed in "Ad spend" (optional)'], ['Meta saw', 'Meta purchases \u00f7 real sales'],
-  ['Sales from ad clicks', 'Buyer arrived from a Meta ad click'], ['Other sales', 'Direct, WhatsApp, creators, or an ad click not kept'],
+  ['Sales from ad clicks', 'Buyer arrived from a Meta ad click'], ['Organic sales', 'No Meta ad click: WhatsApp, Instagram profile, a friend, typed the link, creators'],
   ['Visitors', 'People on the site (not gift links)'], ['Visitors from ads', ''], ['Started making', 'Opened the gift maker'], ['Gifts made', ''],
   ['Saw the price', 'Reached the unlock page'], ['Tapped pay', ''], ['Checkouts', 'Payment windows opened'], ['Visitor \u2192 sale', 'Sales \u00f7 visitors'],
-  ['Birthday sales', ''], ['Sorry sales', ''], ['Other gift sales', 'Other gift types, or a deleted gift'], ['Creator-code sales', ''], ['Free-code unlocks', 'Not revenue'],
+  ['Birthday sales', ''], ['Sorry sales', ''], ['I love you sales', 'From the product report (migration 0014). Until it is run: every gift that is not Birthday or Sorry'], ['Creator-code sales', ''], ['Free-code unlocks', 'Not revenue'],
   ...CAMPAIGNS.map((c) => [c.name + ' ad spend incl. GST', 'From "Ad spend" (Meta, or typed)']),
   ...CAMPAIGNS.map((c) => [c.name + ' revenue after fees', 'Its gift\u2019s sales \u00d7 that day\u2019s revenue after fees per sale']),
   ...CAMPAIGNS.map((c) => [c.name + ' profit', 'Revenue after fees minus its ad spend incl. GST']),
@@ -376,6 +381,14 @@ function buildDaily_(ss) {
   const fmt = { A: DATE, B: MONEY, C: MONEY, D: INT, E: MONEY, F: MONEY, G: MONEY, H: X, I: MONEY, J: INT, K: PCT, L: INT, M: INT, N: INT, O: INT, P: INT, Q: INT, R: INT, S: INT, T: INT, U: '0.0%', V: INT, W: INT, X: INT, Y: INT, Z: INT, AA: MONEY, AB: MONEY, AC: MONEY, AD: MONEY, AE: MONEY, AF: MONEY, AG: MONEY, AH: MONEY, AI: MONEY, AJ: MONEY };
   Object.keys(fmt).forEach((c) => s.getRange(c + '2:' + c).setNumberFormat(fmt[c]));
   s.getRange('C2:H').setBackground(SOFT);
+  for (let c = 2; c <= DAILY_HEADERS.length; c++) s.setColumnWidth(c, 104);
+  // keep the columns people read in view; inputs and helpers go into groups that open with +
+  [[2, 1], [5, 1], [10, 2], [15, 6], [25, DAILY_HEADERS.length - 24]].forEach((g) => {
+    try {
+      if (s.getColumnGroupDepth(g[0]) === 0) s.getRange(1, g[0], 1, g[1]).shiftColumnGroupDepth(1);
+      s.getColumnGroup(g[0], 1).collapse();
+    } catch (e) { /* grouping is cosmetic */ }
+  });
   const roas = s.getRange('H2:H'), profit = s.getRange('G2:G');
   s.setConditionalFormatRules([
     SpreadsheetApp.newConditionalFormatRule().whenNumberLessThan(1).setBackground(BAD_BG).setFontColor(BAD).setRanges([roas]).build(),
@@ -387,10 +400,30 @@ function buildDaily_(ss) {
 }
 
 /** Dashboard rows: the period table starts at ROW.head. The hidden "Chart data" tab reads some of these. */
-const ROW = { head: 8, from: 9, to: 10, spend: 11, rev: 12, profit: 13, roas: 14, sales: 15, cps: 16, rps: 17, adSales: 18, meta: 19, metaSaw: 20, visitors: 21, conv: 22, gifts: 23, saw: 24, tapped: 25, free: 26 };
+const ROW = { head: 8, from: 9, to: 10, spend: 11, rev: 12, profit: 13, roas: 14, sales: 15, cps: 16, rps: 17, adSales: 18, meta: 19, metaSaw: 20, visitors: 21, conv: 22, gifts: 23, saw: 24, tapped: 25, free: 26, prodTitle: 29 };
 /** The Dashboard's filters (row 3). */
 const PERIODS = ['Last 7 days', 'Last 14 days', 'Last 30 days', 'This month', 'Last month', 'Yesterday', 'Today', 'Custom dates'];
 const ALL_ADS = 'All ads';
+/** Gift types (the gift's occasion) with the names the sheet shows. */
+const PRODUCT_NAME = { apology: 'Sorry', birthday: 'Birthday', iloveyou: 'I love you', love: 'Love', proposal: 'Proposal', anniversary: 'Anniversary', missyou: 'Miss you', thanks: 'Thank you', congratulations: 'Congrats', wedding: 'Wedding', deleted: 'Deleted gift', unknown: 'Not known' };
+/** The rows of "By product": products with a campaign first, then the rest, then "Other" for anything new. [key, name, campaign or null] */
+function productOrder_() {
+  const withAds = CAMPAIGNS.map((c) => [c.product, PRODUCT_NAME[c.product] || c.name, c.name]);
+  const rest = Object.keys(PRODUCT_NAME).filter((k) => k !== 'unknown' && !CAMPAIGNS.some((c) => c.product === k)).map((k) => [k, PRODUCT_NAME[k], null]);
+  return withAds.concat(rest, [['', 'Other', null]]);
+}
+const PROD_FIRST = ROW.prodTitle + 2;
+/** Writes sales per product per day (GET /api/admin/daily "products", migration 0014) into the hidden "Product data" tab. */
+function writeProducts_(ss, rows) {
+  const s = tab_(ss, TAB.products, 7);
+  s.clear();
+  s.getRange('A1:F1').setValues([['Date', 'Product', 'Name', 'Sales', 'From ad clicks', 'Revenue']]);
+  if (rows.length) {
+    s.getRange(2, 1, rows.length, 6).setValues(rows.map((r) => [dateOf_(r.day), r.product, PRODUCT_NAME[r.product] || r.product, Number(r.sales) || 0, Number(r.ad_sales) || 0, Number(r.revenue) || 0]));
+    s.getRange(2, 1, rows.length, 1).setNumberFormat(DATE);
+  }
+  s.hideSheet();
+}
 /* "\u20b9" amount with a minus sign in front when negative, for text. */
 const rs_ = (x) => `IF(${x}<0,"-\u20b9","\u20b9")&TEXT(ABS(${x}),"#,##0")`;
 /* "up 12% vs the previous period" style text for a relative change cell. */
@@ -411,8 +444,9 @@ function buildChartData_(ss) {
     ['Visitors', `=${d}!D${ROW.visitors}`], ['Gifts made', `=${d}!D${ROW.gifts}`], ['Saw the price', `=${d}!D${ROW.saw}`], ['Tapped pay', `=${d}!D${ROW.tapped}`],
     ['Paid', `=SUMIFS(${DL}!D:D,${DL}!A:A,">="&${d}!D${ROW.from},${DL}!A:A,"<="&${d}!D${ROW.to})`],
   ]);
-  const in30 = (col) => `=SUMIFS(${DL}!${col}:${col},${DL}!A:A,">="&${d}!G${ROW.from},${DL}!A:A,"<="&${d}!G${ROW.to})`;
-  s.getRange('M1:N4').setValues([['Gift (last 30 days)', 'Sales'], ['Birthday', in30('V')], ['Sorry', in30('W')], ['Other', in30('X')]]);
+  // sales by product for the period picked (the pie), from the Dashboard's "By product" table
+  const items = productOrder_();
+  s.getRange(1, 13, items.length + 1, 2).setValues([['Product (period picked)', 'Sales']].concat(items.map((it, i) => [it[1], `=MAX(0,${d}!C${PROD_FIRST + i})`])));
   // how many people get through each step; the smallest is the biggest leak
   s.getRange('P1:Q5').setValues([
     ['Step', 'Get through'],
@@ -599,23 +633,24 @@ function buildDashboard_(ss) {
   s.getRange(`J10:J${tr}`).setFontWeight('bold');
   s.getRange(`J${tr}:R${tr}`).setFontWeight('bold').setBackground('#fcf7f9').setBorder(true, null, null, null, null, null, INK, SpreadsheetApp.BorderStyle.SOLID);
   s.getRange(`J${tr + 1}:R${tr + 1}`).merge().setWrap(true).setVerticalAlignment('top');
-  s.getRange(`J${tr + 1}`).setValue('Revenue is after fees. Sales are matched by gift (Sorry ad \u2192 sorry gifts, Birthday ad \u2192 birthday gifts, I love you ad \u2192 I love you and other gifts), so a gift\u2019s organic sales count for its campaign. "What to do" waits for 3 sales or 3\u00d7 the break-even spend: below that, ROAS is mostly luck. Scale in +20% steps every 2\u20133 days so Meta does not restart learning.').setFontColor(MUTED).setFontSize(9);
+  s.getRange(`J${tr + 1}`).setValue('Revenue is after fees. Sales are matched by gift (Sorry ad \u2192 Sorry gifts, Birthday ad \u2192 Birthday gifts, I love you ad \u2192 I love you gifts), so a gift\u2019s organic sales count for its campaign. "What to do" waits for 3 sales or 3\u00d7 the break-even spend: below that, ROAS is mostly luck. Scale in +20% steps every 2\u20133 days so Meta does not restart learning.').setFontColor(MUTED).setFontSize(9);
   s.setRowHeight(tr + 1, 44);
 
   // ---- what the numbers say (right)
   const best = `SORT(FILTER({${D}!A2:A,${D}!G2:G},${D}!A2:A>=G${P.from},${D}!A2:A<=G${P.to}),2,FALSE)`;
-  const st = (n) => `${C}!$AK$${n}`, paid = `${C}!$K$6`, label = `$D$${P.head}`;
+  const st = (n) => `${C}!$AK$${n}`, paid = `${C}!$K$6`, label = `$D$${P.head}`, mid = `IF($B$3="Custom dates",$D$${P.head},LOWER($B$3))`;
   const bestR = `MAXIFS(${cRoas},${cSpend},">0")`, worstR = `MINIFS(${cRoas},${cSpend},">0")`, worstSpend = `INDEX(${cSpend},MATCH(${worstR},${cRoas},0))`;
   const minQ = `MIN(${C}!Q2:Q5)`;
+  const pItems = productOrder_(), pLast = PROD_FIRST + pItems.length - 1, pTot = pLast + 1, pNoAd = PROD_FIRST + CAMPAIGNS.length;
   const insights = [
     // 1. the verdict for the period picked
-    `=IF(D${P.spend}=0,"No ad spend in "&${label}&". Connect Meta (Kholona menu) or type it in \u2018Ad spend\u2019.",IF(D${P.roas}>=1.5,"\u2705 "&${label}&" made money: real ROAS "&TEXT(D${P.roas},"0.00")&"x, profit "&${rs_('D' + P.profit)}&". Raise the best campaign\u2019s budget by about 20% every 2\u20133 days, not all at once.",IF(D${P.roas}>=1,"\u{1f7e1} "&${label}&" is near break-even: real ROAS "&TEXT(D${P.roas},"0.00")&"x. Test 2\u20133 new hooks before spending more.","\u{1f534} "&${label}&" lost "&${rs_('-D' + P.profit)}&" (real ROAS "&TEXT(D${P.roas},"0.00")&"x). Pause the weakest campaign, or fix the biggest leak below.")))`,
+    `=IF(D${P.spend}=0,"No ad spend in "&${mid}&". Connect Meta (Kholona menu) or type it in \u2018Ad spend\u2019.",IF(D${P.roas}>=1.5,"\u2705 "&${label}&" made money: real ROAS "&TEXT(D${P.roas},"0.00")&"x, profit "&${rs_('D' + P.profit)}&". Raise the best campaign\u2019s budget by about 20% every 2\u20133 days, not all at once.",IF(D${P.roas}>=1,"\u{1f7e1} "&${label}&" is near break-even: real ROAS "&TEXT(D${P.roas},"0.00")&"x. Test 2\u20133 new hooks before spending more.","\u{1f534} "&${label}&" lost "&${rs_('-D' + P.profit)}&" (real ROAS "&TEXT(D${P.roas},"0.00")&"x). Pause the weakest campaign, or fix the biggest leak below.")))`,
     // 2. break-even pace
     `=IF(N(D${P.spend})=0,"","\u{1f3af} Break-even pace: at "&${rs_(`D${P.spend}/${days}`)}&" of ads a day you need "&TEXT(D${P.spend}/${days}/$M$5,"0.0")&" sales a day; you made "&TEXT(D${P.sales}/${days},"0.0")&" ("&TEXT(D${P.sales}/(D${P.spend}/$M$5)-1,"+0%;-0%")&").")`,
     // 3. move budget from the weakest to the best campaign
     `=IF(COUNTIF(${cSpend},">0")<2,"",IFERROR(IF(${bestR}-${worstR}<0.3,"\u2696\ufe0f Campaigns perform alike (real ROAS within 0.3x), so keep the split.","\u{1f500} If "&INDEX(${camp},MATCH(${worstR},${cRoas},0))&"\u2019s "&${rs_(worstSpend)}&" had gone to "&INDEX(${camp},MATCH(${bestR},${cRoas},0))&" at its "&TEXT(${bestR},"0.00")&"x, profit would be about "&${rs_(`${worstSpend}*(${bestR}-${worstR})`)}&" higher. Returns fall as a budget grows, so move 20\u201330% at a time."),""))`,
     // 4. spend in no campaign column
-    `=IF(${inP('C')}-SUM(${cSpend})>1,"\u26a0\ufe0f "&${rs_(`${inP('C')}-SUM(${cSpend})`)}&" of ad spend in "&${label}&" is in no campaign column. Add a word from that campaign\u2019s name in Settings (rows 14\u201316), then Kholona \u2192 Refresh now.","")`,
+    `=IF(${inP('C')}-SUM(${cSpend})>1,"\u26a0\ufe0f "&${rs_(`${inP('C')}-SUM(${cSpend})`)}&" of ad spend in "&${mid}&" is in no campaign column: days typed as one total, or a Meta campaign whose name matches no word in Settings rows 14\u201316 (add one, then Kholona \u2192 Refresh now).","")`,
     // 5. marginal ROAS: what the next rupee of budget returns (least squares on the last 30 days)
     `=IF(N(${st(2)})<10,"","\u{1f4c8} Next rupee, last 30 days ("&${st(2)}&" days with ads): each extra \u20b9100 of daily spend came with "&${rs_(`${st(8)}*100`)}&" more revenue after fees, a marginal ROAS of "&TEXT(${st(8)},"0.00")&"x (average "&TEXT(${st(11)},"0.00")&"x). "&IF(ABS(${st(10)})<0.3,"The link is weak (r = "&TEXT(${st(10)},"0.00")&"): budget is not what moves sales, creatives and offers are.",IF(${st(8)}<1,"More budget likely loses money: improve creatives before scaling.",IF(${st(8)}>=${st(11)},"Room to scale: extra spend has returned at least the average.","Scale slowly: extra spend returns less than the average."))&" Without ads: about "&${rs_(`MAX(0,${st(9)})`)}&" a day."))`,
     // 6. was yesterday unusual? (z-score against the 28 days before it)
@@ -625,11 +660,13 @@ function buildDashboard_(ss) {
     // 8. the funnel
     `="\u{1f9ed} Funnel, "&${label}&": "&TEXT(D${P.visitors},"#,##0")&" visitors \u2192 "&TEXT(D${P.gifts},"#,##0")&" made a gift \u2192 "&TEXT(D${P.saw},"#,##0")&" saw the price \u2192 "&TEXT(D${P.tapped},"#,##0")&" tapped pay \u2192 "&TEXT(${paid},"#,##0")&" paid."`,
     // 9. Meta's count against real sales
-    `=IF(${paid}=0,"No sales in "&${label}&" yet.",IF(D${P.meta}=0,"\u{1f441}\ufe0f Meta reported no purchases in "&${label}&". Judge ads by real ROAS here.","\u{1f441}\ufe0f Meta counted "&TEXT(D${P.meta},"0")&" of your "&TEXT(${paid},"0")&" real sales ("&TEXT(D${P.meta}/${paid},"0%")&"). Judge ads by real ROAS here, not Meta\u2019s ROAS."))`,
+    `=IF(${paid}=0,"No sales in "&${mid}&" yet.",IF(D${P.meta}=0,"\u{1f441}\ufe0f Meta reported no purchases in "&${mid}&". Judge ads by real ROAS here.","\u{1f441}\ufe0f Meta counted "&TEXT(D${P.meta},"0")&" of your "&TEXT(${paid},"0")&" real sales ("&TEXT(D${P.meta}/${paid},"0%")&"). Judge ads by real ROAS here, not Meta\u2019s ROAS."))`,
     // 10. weekdays
     `=IF(SUM(${C}!Z2:Z8)=0,"","\u{1f4c6} Weekdays, last 8 weeks: best "&INDEX(${C}!Y2:Y8,MATCH(MAX(${C}!AA2:AA8),${C}!AA2:AA8,0))&" ("&${rs_(`MAX(${C}!AA2:AA8)`)}&" profit a day on average), weakest "&INDEX(${C}!Y2:Y8,MATCH(MIN(${C}!AA2:AA8),${C}!AA2:AA8,0))&" ("&${rs_(`MIN(${C}!AA2:AA8)`)}&"). Few sales a day make this noisy: time new creatives by it, do not switch ads off.")`,
-    // 11. best day, gift mix
-    `=IF(SUM(${C}!N2:N4)=0,"","\u{1f381} Last 30 days: "&TEXT(G${P.adSales}/SUM(${C}!N2:N4),"0%")&" of sales came from a Meta ad click; birthday "&TEXT(${C}!N2/SUM(${C}!N2:N4),"0%")&", sorry "&TEXT(${C}!N3/SUM(${C}!N2:N4),"0%")&", other "&TEXT(${C}!N4/SUM(${C}!N2:N4),"0%")&"."&IFERROR(" Best day: "&TEXT(INDEX(${best},1,1),"ddd d mmm")&" ("&${rs_(`INDEX(${best},1,2)`)}&" profit).",""))`,
+    // 11. the top product, and the best day
+    `=IF(N(C${pTot})=0,"","\u{1f3c6} Top product in "&${mid}&": "&INDEX(A${PROD_FIRST}:A${pLast},MATCH(MAX(C${PROD_FIRST}:C${pLast}),C${PROD_FIRST}:C${pLast},0))&" ("&TEXT(MAX(C${PROD_FIRST}:C${pLast})/C${pTot},"0%")&" of sales).")&IFERROR(" Best day in the last 30: "&TEXT(INDEX(${best},1,1),"ddd d mmm")&" ("&${rs_(`INDEX(${best},1,2)`)}&" profit).","")`,
+    // 12. products that sell with no ads at all
+    `=IF(SUM(C${pNoAd}:C${pLast})<=0,"","\u{1f331} Products without ads sold "&SUM(C${pNoAd}:C${pLast})&" in "&${mid}&" ("&${rs_(`SUM(F${pNoAd}:F${pLast})`)}&" after fees, "&TEXT(SUM(C${pNoAd}:C${pLast})/MAX(1,C${pTot}),"0%")&" of sales), all organic. Top: "&INDEX(A${pNoAd}:A${pLast},MATCH(MAX(C${pNoAd}:C${pLast}),C${pNoAd}:C${pLast},0))&" ("&MAX(C${pNoAd}:C${pLast})&"). One that keeps selling with no ads is worth a small test campaign (\u20b9300\u2013500 a day for 4\u20135 days).")`,
   ];
   const i0 = tr + 3;
   s.getRange(`J${i0 - 1}`).setValue('What the numbers say').setFontWeight('bold').setFontColor(PINK).setFontSize(13);
@@ -641,12 +678,65 @@ function buildDashboard_(ss) {
   s.getRange(`J${i0}:R${i0 + insights.length - 1}`).setBackground(SOFT).setFontColor(INK)
     .setBorder(null, null, null, null, null, true, '#ffffff', SpreadsheetApp.BorderStyle.SOLID);
 
+  // ---- by product (left) for the period picked: every gift type, with or without ads
+  const PD = `'${TAB.products}'`, pr0 = P.prodTitle;
+  const pSum = (col, key, f, t) => `SUMIFS(${PD}!$${col}:$${col},${PD}!$A:$A,">="&${f},${PD}!$A:$A,"<="&${t}${key ? `,${PD}!$B:$B,"${key}"` : ''})`;
+  const now = [`$D$${P.from}`, `$D$${P.to}`], was = [`$E$${P.from}`, `$E$${P.to}`], feeFrom = `MAX($D$${P.from},INT(FEE_FROM))`;
+  const afterFees = (key) => `${pSum('F', key, ...now)}-FEE*${pSum('F', key, feeFrom, now[1])}`;
+  s.getRange(`A${pr0}`).setFormula(`="By product \u00b7 "&D${P.head}`).setFontWeight('bold').setFontColor(PINK).setFontSize(13);
+  s.getRange(`A${pr0 + 1}:H${pr0 + 1}`).setValues([['Product', 'Ads', 'Sales', 'From ad clicks', 'Organic', 'Revenue after fees', 'Share of sales', 'vs previous']]);
+  header_(s.getRange(`A${pr0 + 1}:H${pr0 + 1}`));
+  pItems.forEach((it, i) => {
+    const r = PROD_FIRST + i, key = it[0], ads = it[2] ? '\u{1f4e3} ' + it[2] + ' campaign' : '\u{1f331} No ads';
+    const above = (c) => (i ? `-SUM(${c}${PROD_FIRST}:${c}${r - 1})` : '');
+    const f = key
+      ? [`=${pSum('D', key, ...now)}`, `=${pSum('E', key, ...now)}`, `=C${r}-D${r}`, `=${afterFees(key)}`, `=IF($C$${pTot}>0,C${r}/$C$${pTot},0)`,
+        `=IF(${pSum('D', key, ...was)}>0,C${r}/${pSum('D', key, ...was)}-1,IF(C${r}>0,"new","\u2013"))`]
+      : [`=${pSum('D', '', ...now)}${above('C')}`, `=${pSum('E', '', ...now)}${above('D')}`, `=C${r}-D${r}`, `=${afterFees('')}${above('F')}`, `=IF($C$${pTot}>0,C${r}/$C$${pTot},0)`, '\u2013'];
+    s.getRange(r, 1, 1, 8).setValues([[it[1], ads].concat(f)]);
+  });
+  s.getRange(pTot, 1, 1, 8).setValues([['All products', '', `=SUM(C${PROD_FIRST}:C${pLast})`, `=SUM(D${PROD_FIRST}:D${pLast})`, `=SUM(E${PROD_FIRST}:E${pLast})`, `=SUM(F${PROD_FIRST}:F${pLast})`,
+    `=IF(C${pTot}>0,1,0)`, `=IF(${pSum('D', '', ...was)}>0,C${pTot}/${pSum('D', '', ...was)}-1,"\u2013")`]]);
+  [['C', INT], ['D', INT], ['E', INT], ['F', MONEY], ['G', PCT], ['H', dPct]].forEach((f) => s.getRange(`${f[0]}${PROD_FIRST}:${f[0]}${pTot}`).setNumberFormat(f[1]));
+  s.getRange(`A${PROD_FIRST}:H${pTot}`).setVerticalAlignment('middle').setBorder(null, null, true, null, null, true, LINE, SpreadsheetApp.BorderStyle.SOLID);
+  s.getRange(`C${PROD_FIRST}:H${pTot}`).setHorizontalAlignment('right');
+  s.getRange(`A${PROD_FIRST}:A${pTot}`).setFontWeight('bold');
+  s.getRange(`B${PROD_FIRST}:B${pLast}`).setFontColor(MUTED).setFontSize(9);
+  s.getRange(`A${pTot}:H${pTot}`).setFontWeight('bold').setBackground('#fcf7f9').setBorder(true, null, null, null, null, null, INK, SpreadsheetApp.BorderStyle.SOLID);
+  s.getRange(`A${pTot + 1}:H${pTot + 1}`).merge().setWrap(true).setFontColor(MUTED).setFontSize(9).setFormula(`=IF(COUNTA(${PD}!A:A)>1,"Every gift type, with or without ads. Organic = bought without a Meta ad click (WhatsApp, Instagram profile, a friend, typed the link). Pick a campaign above to see its numbers in the main table.","\u26a0\ufe0f Run supabase/migrations/0014_product_report.sql in Supabase (SQL editor), then Kholona \u2192 Refresh now, to see every product.")`);
+  s.setRowHeight(pTot + 1, 34);
+
+  // ---- where sales come from (right of "By product")
+  s.getRange(`J${pr0}`).setFormula(`="Where sales come from \u00b7 "&D${P.head}`).setFontWeight('bold').setFontColor(PINK).setFontSize(13);
+  s.getRange(`J${pr0 + 1}:R${pr0 + 1}`).setValues([['Source', '', '', '', 'Sales', 'Share', 'Revenue after fees', '', '']]);
+  header_(s.getRange(`J${pr0 + 1}:R${pr0 + 1}`));
+  const allSales = inP('D'), perSale = `IF(${allSales}>0,${inP('F')}/${allSales},0)`;
+  const src = [
+    ['\u{1f4e3} A Meta ad click', `=${inP('L')}`],
+    ['\u{1f331} No ad click (organic, WhatsApp, a friend, typed the link)', `=${inP('M')}`],
+    ['      \u21b3 on products without ads', `=MAX(0,SUM(C${pNoAd}:C${pLast}))`],
+    ['\u{1f91d} With a creator\u2019s code', `=${inP('Y')}`],
+  ];
+  src.forEach((x, i) => {
+    const r = pr0 + 2 + i;
+    s.getRange(`J${r}:M${r}`).merge().setValue(x[0]);
+    s.getRange(`N${r}:P${r}`).setFormulas([[x[1], `=IF(${allSales}>0,N${r}/${allSales},0)`, `=N${r}*${perSale}`]]);
+  });
+  const sEnd = pr0 + 1 + src.length;
+  s.getRange(`N${pr0 + 2}:N${sEnd}`).setNumberFormat(INT); s.getRange(`O${pr0 + 2}:O${sEnd}`).setNumberFormat(PCT); s.getRange(`P${pr0 + 2}:P${sEnd}`).setNumberFormat(MONEY);
+  s.getRange(`J${pr0 + 2}:R${sEnd}`).setVerticalAlignment('middle').setBorder(null, null, true, null, null, true, LINE, SpreadsheetApp.BorderStyle.SOLID);
+  s.getRange(`J${pr0 + 4}:P${pr0 + 4}`).setFontColor(MUTED);
+  s.getRange(`J${sEnd + 1}:R${sEnd + 1}`).merge().setWrap(true).setFontColor(MUTED).setFontSize(9)
+    .setValue('A buyer who saw an ad but came back later by typing the link counts as organic here, so ads do a little more than "A Meta ad click" shows. Revenue uses the average revenue after fees per sale.');
+  s.setRowHeight(sEnd + 1, 34);
+
   // ---- colours
   const rule = () => SpreadsheetApp.newConditionalFormatRule();
   const twoCols = (r) => [s.getRange(`B${r}:E${r}`), s.getRange(`G${r}:H${r}`)];
   const profits = twoCols(P.profit).concat([s.getRange('A5')]), roas = twoCols(P.roas).concat([s.getRange('B5'), s.getRange(`O10:O${tr}`)]);
   const cps = s.getRange('J5'), cProfitR = s.getRange(`N10:N${tr}`), todo = s.getRange(`R10:R${tr}`);
   s.setConditionalFormatRules([
+    rule().whenFormulaSatisfied(`=$C${PROD_FIRST}<=0`).setFontColor('#c9b8bf').setRanges([s.getRange(`A${PROD_FIRST}:H${pLast}`)]).build(),
     rule().whenNumberLessThan(0).setBackground(BAD_BG).setFontColor(BAD).setRanges(profits).build(),
     rule().whenNumberGreaterThan(0).setBackground(GOOD_BG).setFontColor(GOOD).setRanges(profits).build(),
     rule().whenNumberLessThan(1).setBackground(BAD_BG).setFontColor(BAD).setRanges(roas).build(),
@@ -663,6 +753,8 @@ function buildDashboard_(ss) {
     rule().whenNumberLessThan(0).setFontColor(BAD).setRanges(better).build(),
     rule().whenNumberLessThan(0).setFontColor(GOOD).setRanges(worse).build(),
     rule().whenNumberGreaterThan(0).setFontColor(BAD).setRanges(worse).build(),
+    rule().whenNumberGreaterThan(0).setFontColor(GOOD).setRanges([s.getRange(`H${PROD_FIRST}:H${pTot}`)]).build(),
+    rule().whenNumberLessThan(0).setFontColor(BAD).setRanges([s.getRange(`H${PROD_FIRST}:H${pTot}`)]).build(),
   ]);
 
   s.setColumnWidth(1, 190);
@@ -674,7 +766,7 @@ function buildDashboard_(ss) {
   s.setFrozenRows(3);
 
   // ---- charts
-  const R1 = Math.max(P.free, i0 + insights.length - 1) + 3;
+  const R1 = Math.max(pTot + 1, i0 + insights.length - 1) + 3;
   s.getRange(`A${R1 - 1}`).setValue('Trends').setFontWeight('bold').setFontColor(PINK).setFontSize(13);
   const cd = ss.getSheetByName(TAB.chart);
   const chart = (type, ranges, row, col, title, options) => {
@@ -691,7 +783,7 @@ function buildDashboard_(ss) {
   chart(Charts.ChartType.COLUMN, ['A1:A32', 'D1:D32'], R1 + step, 10, 'Profit by day, last 30 days', { colors: [GOOD], vAxis: money });
   chart(Charts.ChartType.COLUMN, ['A1:A32', 'F1:G32'], R1 + 2 * step, 1, 'Sales by day: from an ad click vs everything else', { isStacked: true, colors: [PINK, '#f3b6c8'] });
   chart(Charts.ChartType.BAR, ['J1:K6'], R1 + 2 * step, 10, 'Funnel, period picked', { colors: [PINK], legend: { position: 'none' } });
-  chart(Charts.ChartType.PIE, ['M1:N4'], R1 + 3 * step, 1, 'Sales by gift, last 30 days', { colors: [CAMPAIGNS[1].color, CAMPAIGNS[0].color, PINK], pieHole: 0.45 });
+  chart(Charts.ChartType.PIE, [`M1:N${pItems.length + 1}`], R1 + 3 * step, 1, 'Sales by product, period picked', { colors: CAMPAIGNS.map((c) => c.color).concat(['#94a3b8', '#22a06b', '#0ea5e9', '#a855f7', '#ef4444', '#14b8a6', '#eab308', '#64748b', '#f97316']), pieHole: 0.45 });
   chart(Charts.ChartType.COLUMN, ['Y1:Y8', 'AA1:AA8'], R1 + 3 * step, 10, 'Average profit by weekday, last 8 weeks', { colors: [GOOD], vAxis: money, legend: { position: 'none' } });
 }
 
@@ -715,9 +807,11 @@ function refreshCheckout_(ss, base, key) {
 const ENV_NAME = { inapp: 'Instagram / Facebook browser', browser: 'Chrome / Safari', unknown: 'Not known' };
 const OS_NAME = { android: 'Android', ios: 'iPhone', other: 'Computer / other', unknown: '' };
 const CO_COLS = ['pay_clicks', 'windows_opened', 'dismissed', 'failed', 'paid_events', 'browser_taps', 'browser_arrivals', 'checkouts', 'paid'];
-const CO_HEAD = ['Tapped pay', 'Payment window opened', 'Closed it', 'Payment failed', 'Paid (page saw)', 'Tapped "Pay in Chrome"', 'Arrived in Chrome / Safari', 'Orders opened', 'Orders paid', 'Order \u2192 paid'];
+/* What the Checkout tab shows of CO_COLS (by index), then "Order -> paid". */
+const CO_SHOW = [0, 1, 2, 3, 5, 7, 8];
+const CO_HEAD = ['Tapped pay', 'Payment window opened', 'Closed it', 'Payment failed', 'Tapped "Pay in Chrome"', 'Orders opened', 'Orders paid', 'Order \u2192 paid'];
 
-/** Sums the rows from `since` (yyyy-MM-dd) by browser and phone, with a total line. */
+/** Sums the rows from `since` (yyyy-MM-dd) by browser and phone, with a total line: [label, ...shown columns, order -> paid]. */
 function checkoutGroups_(rows, since) {
   const groups = {}, total = CO_COLS.map(() => 0);
   rows.filter((r) => r.day >= since).forEach((r) => {
@@ -727,71 +821,78 @@ function checkoutGroups_(rows, since) {
   });
   const order = ['inapp', 'browser', 'unknown'];
   const keys = Object.keys(groups).sort((a, b) => order.indexOf(a.split('|')[0]) - order.indexOf(b.split('|')[0]) || groups[b][7] - groups[a][7]);
-  const line = (label, v) => [label].concat(v, [v[7] > 0 ? v[8] / v[7] : '']);
+  const line = (label, v) => [label].concat(CO_SHOW.map((i) => v[i]), [v[7] > 0 ? v[8] / v[7] : '']);
   // Each browser's phones, then the browser on all phones (older events carry no phone, orders always do).
   const out = [];
   order.concat(keys.map((k) => k.split('|')[0]).filter((e) => order.indexOf(e) < 0)).forEach((env) => {
     const mine = keys.filter((k) => k.split('|')[0] === env);
     if (!mine.length) return;
     const name = ENV_NAME[env] || env, sum = CO_COLS.map((c, i) => mine.reduce((t, k) => t + groups[k][i], 0));
-    if (mine.length > 1) mine.forEach((k) => out.push(line(name + (OS_NAME[k.split('|')[1]] ? ' \u00b7 ' + OS_NAME[k.split('|')[1]] : ' \u00b7 phone not known'), groups[k])));
+    if (mine.length > 1) mine.forEach((k) => out.push(line('   ' + (OS_NAME[k.split('|')[1]] || 'phone not known'), groups[k])));
     out.push(line(name + (mine.length > 1 ? ' \u00b7 all phones' : ''), sum));
   });
   return out.concat([line('All', total)]);
 }
 
+/** The one-line takeaway: how much of each browser's orders get paid (last 28 days). */
+function checkoutTakeaway_(rows, since) {
+  const t = {};
+  rows.filter((r) => r.day >= since).forEach((r) => { const v = t[r.env] || (t[r.env] = [0, 0]); v[0] += Number(r.checkouts) || 0; v[1] += Number(r.paid) || 0; });
+  const rate = (e) => (t[e] && t[e][0] ? t[e][1] / t[e][0] : null), pct = (x) => Math.round(x * 100) + '%';
+  const a = rate('inapp'), b = rate('browser');
+  if (a === null && b === null) return 'No payment windows opened in the last 28 days yet.';
+  if (a === null || b === null) return 'Last 28 days: ' + pct(a === null ? b : a) + ' of orders were paid (' + (a === null ? 'Chrome / Safari' : 'Instagram / Facebook browser') + ' only).';
+  const gap = Math.round((b - a) * 100);
+  return 'Last 28 days: ' + pct(a) + ' of orders in the Instagram / Facebook browser were paid, vs ' + pct(b) + ' in Chrome / Safari. '
+    + (gap >= 10 ? 'The in-app browser loses ' + gap + ' points: keep "Pay in Chrome" easy to find, and send WhatsApp links rather than Instagram links where you can.'
+      : gap <= -10 ? 'Chrome / Safari does worse here: check the Razorpay failure reasons below.' : 'Both browsers convert about the same.');
+}
+
 function writeCheckout_(sheet, rows, failures) {
+  sheet.getRange(1, 1, sheet.getMaxRows(), sheet.getMaxColumns()).breakApart();
   sheet.clear();
   sheet.setHiddenGridlines(true);
-  sheet.getRange('A1').setValue('Where buyers stop at payment').setFontSize(16).setFontWeight('bold').setFontColor(INK);
-  sheet.getRange('A2').setValue('Orders opened and paid are the truth (our payments table). The other columns are what the page saw, so they can be a little lower: a buyer who never comes back to the page is not counted as "Paid (page saw)". Compare "Order \u2192 paid" between the Instagram / Facebook browser and Chrome / Safari.').setFontColor('#8a6b78').setWrap(true);
-  sheet.getRange('A2:K2').merge();
-  sheet.setRowHeight(2, 48);
-  let r = 4;
+  const W = CO_HEAD.length + 1, since28 = addDays_(todayYmd_(), -28);
+  sheet.getRange('A1').setValue('Checkout \u00b7 where buyers stop at payment').setFontSize(16).setFontWeight('bold').setFontColor(INK);
+  sheet.getRange(2, 1, 1, W).merge().setValue(checkoutTakeaway_(rows, since28)).setWrap(true).setBackground(SOFT).setFontColor(INK).setFontWeight('bold').setVerticalAlignment('middle');
+  sheet.getRange(3, 1, 1, W).merge().setValue('"Orders opened" and "Orders paid" come from our payments table (the truth). The other columns are what the page saw, so they can be a little lower.').setFontColor('#8a6b78').setFontSize(9).setWrap(true);
+  sheet.setRowHeight(2, 40); sheet.setRowHeight(3, 30);
+  let r = 5;
   const block = (title, since) => {
-    sheet.getRange(r, 1).setValue(title).setFontWeight('bold').setFontColor(INK);
+    sheet.getRange(r, 1).setValue(title).setFontWeight('bold').setFontColor(PINK).setFontSize(12);
     r++;
-    sheet.getRange(r, 1, 1, 11).setValues([['Browser \u00b7 phone'].concat(CO_HEAD)]);
-    header_(sheet.getRange(r, 1, 1, 11));
+    sheet.getRange(r, 1, 1, W).setValues([['Browser \u00b7 phone'].concat(CO_HEAD)]);
+    header_(sheet.getRange(r, 1, 1, W));
+    sheet.setRowHeight(r, 36);
     const out = checkoutGroups_(rows, since);
     r++;
-    if (out.length) {
-      sheet.getRange(r, 1, out.length, 11).setValues(out);
-      sheet.getRange(r, 2, out.length, 9).setNumberFormat(INT);
-      sheet.getRange(r, 11, out.length, 1).setNumberFormat(PCT).setFontWeight('bold');
-      sheet.getRange(r + out.length - 1, 1, 1, 11).setFontWeight('bold').setBackground(SOFT);
-      r += out.length;
-    }
-    r += 1;
+    sheet.getRange(r, 1, out.length, W).setValues(out).setBorder(null, null, true, null, null, true, LINE, SpreadsheetApp.BorderStyle.SOLID);
+    sheet.getRange(r, 2, out.length, W - 2).setNumberFormat(INT);
+    sheet.getRange(r, W, out.length, 1).setNumberFormat(PCT).setFontWeight('bold');
+    out.forEach((o, i) => { if (!/^ {3}/.test(o[0])) sheet.getRange(r + i, 1).setFontWeight('bold'); else sheet.getRange(r + i, 1, 1, W).setFontColor('#8a6b78'); });
+    sheet.getRange(r + out.length - 1, 1, 1, W).setFontWeight('bold').setBackground(SOFT);
+    r += out.length + 1;
   };
   block('Last 7 days', addDays_(todayYmd_(), -7));
-  block('Last 28 days', addDays_(todayYmd_(), -28));
+  block('Last 28 days', since28);
 
-  sheet.getRange(r, 1).setValue('Why payments fail (last 28 days, Razorpay\u2019s reason)').setFontWeight('bold').setFontColor(INK);
+  sheet.getRange(r, 1).setValue('Why payments fail (last 28 days, Razorpay\u2019s reason)').setFontWeight('bold').setFontColor(PINK).setFontSize(12);
   r++;
   sheet.getRange(r, 1, 1, 4).setValues([['Reason', 'Instagram / Facebook browser', 'Chrome / Safari', 'All']]);
   header_(sheet.getRange(r, 1, 1, 4));
   r++;
   const byCode = {};
   failures.forEach((f) => { const v = byCode[f.code] || (byCode[f.code] = [0, 0, 0]); const n = Number(f.failures) || 0; if (f.env === 'inapp') v[0] += n; else if (f.env === 'browser') v[1] += n; v[2] += n; });
-  const codes = Object.keys(byCode).sort((a, b) => byCode[b][2] - byCode[a][2]).map((c) => [c].concat(byCode[c]));
-  if (codes.length) { sheet.getRange(r, 1, codes.length, 4).setValues(codes); r += codes.length; }
-  else { sheet.getRange(r, 1).setValue('No failed payments recorded yet.').setFontColor('#8a6b78'); r++; }
-  r += 1;
+  const codes = Object.keys(byCode).sort((a, b) => byCode[b][2] - byCode[a][2]).map((c) => [c.replace(/_/g, ' ').toLowerCase()].concat(byCode[c]));
+  if (codes.length) sheet.getRange(r, 1, codes.length, 4).setValues(codes).setBorder(null, null, true, null, null, true, LINE, SpreadsheetApp.BorderStyle.SOLID);
+  else sheet.getRange(r, 1).setValue('No failed payments recorded. \u{1f389}').setFontColor('#8a6b78');
 
-  sheet.getRange(r, 1).setValue('Every day (newest first)').setFontWeight('bold').setFontColor(INK);
-  r++;
-  sheet.getRange(r, 1, 1, 12).setValues([['Date', 'Browser', 'Phone'].concat(CO_HEAD.slice(0, 9))]);
-  header_(sheet.getRange(r, 1, 1, 12));
-  r++;
-  const daily = rows.map((x) => [dateOf_(x.day), ENV_NAME[x.env] || x.env, OS_NAME[x.os] || x.os].concat(CO_COLS.map((c) => Number(x[c]) || 0)));
-  if (daily.length) {
-    sheet.getRange(r, 1, daily.length, 12).setValues(daily);
-    sheet.getRange(r, 1, daily.length, 1).setNumberFormat('ddd d mmm');
-  }
-  sheet.setColumnWidth(1, 250);
-  for (let c = 2; c <= 12; c++) sheet.setColumnWidth(c, 118);
-  sheet.setFrozenRows(0);
+  sheet.setColumnWidth(1, 260);
+  for (let c = 2; c <= W; c++) sheet.setColumnWidth(c, 112);
+  sheet.setConditionalFormatRules([
+    SpreadsheetApp.newConditionalFormatRule().setGradientMinpointWithValue(BAD_BG, SpreadsheetApp.InterpolationType.NUMBER, '0.3')
+      .setGradientMaxpointWithValue(GOOD_BG, SpreadsheetApp.InterpolationType.NUMBER, '0.8').setRanges([sheet.getRange(1, W, r, 1)]).build(),
+  ]);
 }
 
 const STEP_ORDER = ['opened', 'name', 'words', 'words:ready_made', 'photo', 'voice', 'music', 'w_names', 'w_families', 'w_date', 'w_venue', 'w_function', 'w_words', 'w_music', 'w_song', 'pressed_create', 'created'];
@@ -801,33 +902,60 @@ const STEP_NAME = {
   w_venue: 'Wedding: venue or time', w_function: 'Wedding: functions', w_words: 'Wedding: the words', w_music: 'Wedding: music', w_song: 'Wedding: uploaded a song',
   pressed_create: 'Pressed Create', created: 'Created (reached the price)',
 };
-const GIFT_NAME = { birthday: 'Birthday', apology: 'Sorry', love: 'Love', proposal: 'Proposal', anniversary: 'Anniversary', thanks: 'Thank you', congratulations: 'Congrats', missyou: 'Miss you', wedding: 'Wedding', unknown: 'Not known' };
 
 function writeSteps_(sheet, steps) {
+  sheet.getRange(1, 1, sheet.getMaxRows(), sheet.getMaxColumns()).breakApart();
   sheet.clear();
   sheet.setHiddenGridlines(true);
-  sheet.getRange('A1').setValue('Where people leave the maker (last 28 days)').setFontSize(16).setFontWeight('bold').setFontColor(INK);
-  sheet.getRange('A2').setValue('People (sessions) who reached each step, by gift type. The percentage is of those who opened the maker. "Stopped:" rows are people who pressed Create and were stopped (what was missing) or hit an error. Steps were added on 21 Nov 2026, so earlier days only show opened, pressed Create and created.').setFontColor('#8a6b78').setWrap(true);
-  sheet.getRange('A2:K2').merge();
-  sheet.setRowHeight(2, 48);
-  const by = {}, gifts = {};
-  steps.forEach((x) => { (by[x.step] = by[x.step] || {})[x.occasion] = Number(x.sessions) || 0; gifts[x.occasion] = true; });
-  const opened = by.opened || {};
-  const cols = Object.keys(gifts).sort((a, b) => (opened[b] || 0) - (opened[a] || 0));
-  const extra = Object.keys(by).filter((k) => STEP_ORDER.indexOf(k) < 0).sort();
-  const order = STEP_ORDER.filter((k) => by[k]).concat(extra);
-  if (!cols.length) { sheet.getRange('A4').setValue('No maker activity recorded yet.').setFontColor('#8a6b78'); return; }
-  const label = (k) => STEP_NAME[k] || ('Stopped: ' + k.replace(/^blocked:/, 'missing ').replace(/^failed:/, 'error ').replace(/_/g, ' '));
-  sheet.getRange(4, 1, 1, cols.length + 1).setValues([['Step'].concat(cols.map((c) => GIFT_NAME[c] || c))]);
-  header_(sheet.getRange(4, 1, 1, cols.length + 1));
-  const counts = order.map((k) => [label(k)].concat(cols.map((c) => (by[k] && by[k][c]) || 0)));
-  sheet.getRange(5, 1, counts.length, cols.length + 1).setValues(counts).setNumberFormat(INT);
-  const top = 5 + counts.length + 1;
-  sheet.getRange(top, 1, 1, cols.length + 1).setValues([['% of those who opened the maker'].concat(cols.map((c) => GIFT_NAME[c] || c))]);
-  header_(sheet.getRange(top, 1, 1, cols.length + 1));
-  const pct = order.map((k) => [label(k)].concat(cols.map((c) => (opened[c] ? ((by[k] && by[k][c]) || 0) / opened[c] : ''))));
-  sheet.getRange(top + 1, 1, pct.length, cols.length + 1).setValues(pct);
-  sheet.getRange(top + 1, 2, pct.length, cols.length).setNumberFormat(PCT);
-  sheet.setColumnWidth(1, 300);
-  for (let c = 2; c <= cols.length + 1; c++) sheet.setColumnWidth(c, 110);
+  sheet.getRange('A1').setValue('Maker \u00b7 where people leave (last 28 days)').setFontSize(16).setFontWeight('bold').setFontColor(INK);
+  const by = {}, opened = {};
+  steps.forEach((x) => { const n = Number(x.sessions) || 0; (by[x.step] = by[x.step] || {})[x.occasion] = ((by[x.step] || {})[x.occasion] || 0) + n; if (x.step === 'opened') opened[x.occasion] = (opened[x.occasion] || 0) + n; });
+  // gifts opened by fewer than 10 people go into "Other", so every column means something
+  const big = Object.keys(opened).filter((g) => opened[g] >= 10).sort((a, b) => opened[b] - opened[a]);
+  const small = Object.keys(by).reduce((s, k) => s.concat(Object.keys(by[k])), []).filter((g, i, a) => a.indexOf(g) === i && big.indexOf(g) < 0);
+  const cols = big.concat(small.length ? ['__other'] : []);
+  const count = (step, g) => (g === '__other' ? small.reduce((t, x) => t + ((by[step] || {})[x] || 0), 0) : (by[step] || {})[g] || 0);
+  if (!cols.length) { sheet.getRange('A3').setValue('No maker activity recorded yet.').setFontColor('#8a6b78'); return; }
+  const name = (g) => (g === '__other' ? 'Other' : PRODUCT_NAME[g] || g);
+  const normal = STEP_ORDER.filter((k) => k !== 'opened' && by[k]), stopped = Object.keys(by).filter((k) => STEP_ORDER.indexOf(k) < 0).sort();
+  const label = (k) => STEP_NAME[k] || k.replace(/^blocked:/, 'Missing ').replace(/^failed:/, 'Error: ').replace(/_/g, ' ');
+  const share = (k, g) => { const o = count('opened', g), n = count(k, g); return o && n ? n / o : ''; };
+  // the biggest fall between two steps in a row, for each gift
+  const drop = (g) => {
+    let worst = null, prev = ['opened', 1];
+    normal.forEach((k) => { const v = share(k, g); if (v === '') return; const d = prev[1] - v; if (!worst || d > worst[2]) worst = [prev[0], k, d]; prev = [k, v]; });
+    return worst && worst[2] > 0 ? label(worst[0]) + ' \u2192 ' + label(worst[1]) + ' (\u2212' + Math.round(worst[2] * 100) + ' pts)' : '';
+  };
+  const W = cols.length + 1;
+  sheet.getRange(2, 1, 1, W).merge().setValue('Biggest drop: ' + cols.slice(0, 3).map((g) => name(g) + ': ' + (drop(g) || 'none')).join(' \u00b7 '))
+    .setWrap(true).setBackground(SOFT).setFontColor(INK).setFontWeight('bold').setVerticalAlignment('middle');
+  sheet.getRange(3, 1, 1, W).merge().setValue('Share of the people who opened each maker who reached a step (sessions). Steps were added on 21 Nov 2026. "Stopped" rows: pressed Create and were stopped (what was missing) or hit an error.')
+    .setFontColor('#8a6b78').setFontSize(9).setWrap(true);
+  sheet.setRowHeight(2, 40); sheet.setRowHeight(3, 30);
+  sheet.getRange(5, 1, 1, W).setValues([['Step'].concat(cols.map(name))]);
+  header_(sheet.getRange(5, 1, 1, W));
+  sheet.getRange(6, 1, 1, W).setValues([['People who opened the maker'].concat(cols.map((g) => count('opened', g)))]).setNumberFormat(INT).setFontWeight('bold').setBackground(SOFT);
+  const body = normal.map((k) => [label(k)].concat(cols.map((g) => share(k, g))));
+  let r = 7;
+  if (body.length) { sheet.getRange(r, 1, body.length, W).setValues(body); sheet.getRange(r, 2, body.length, W - 1).setNumberFormat(PCT); r += body.length; }
+  const pctRange = sheet.getRange(7, 2, Math.max(1, body.length), W - 1);
+  sheet.getRange(r, 1, 1, W).setValues([['Biggest drop'].concat(cols.map(drop))]).setWrap(true).setFontSize(9).setFontColor(BAD).setVerticalAlignment('top');
+  sheet.getRange(r, 1).setFontColor(INK).setFontWeight('bold').setFontSize(10);
+  sheet.setRowHeight(r, 44);
+  r += 2;
+  if (stopped.length) {
+    sheet.getRange(r, 1, 1, W).setValues([['Stopped at Create (share of people who opened)'].concat(cols.map(name))]);
+    header_(sheet.getRange(r, 1, 1, W));
+    const st = stopped.map((k) => [label(k)].concat(cols.map((g) => share(k, g))));
+    sheet.getRange(r + 1, 1, st.length, W).setValues(st);
+    sheet.getRange(r + 1, 2, st.length, W - 1).setNumberFormat('0.0%').setFontColor(BAD);
+  }
+  sheet.getRange(6, 1, r + stopped.length - 5, W).setBorder(null, null, true, null, null, true, LINE, SpreadsheetApp.BorderStyle.SOLID);
+  sheet.setFrozenRows(5); sheet.setFrozenColumns(1);
+  sheet.setColumnWidth(1, 280);
+  for (let c = 2; c <= W; c++) sheet.setColumnWidth(c, 130);
+  sheet.setConditionalFormatRules([
+    SpreadsheetApp.newConditionalFormatRule().setGradientMinpointWithValue('#ffffff', SpreadsheetApp.InterpolationType.NUMBER, '0')
+      .setGradientMaxpointWithValue('#f7b6cb', SpreadsheetApp.InterpolationType.NUMBER, '1').setRanges([pctRange]).build(),
+  ]);
 }
