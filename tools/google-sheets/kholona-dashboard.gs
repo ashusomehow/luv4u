@@ -951,7 +951,7 @@ function writeSteps_(sheet, steps) {
     sheet.getRange(r + 1, 2, st.length, W - 1).setNumberFormat('0.0%').setFontColor(BAD);
   }
   sheet.getRange(6, 1, r + stopped.length - 5, W).setBorder(null, null, true, null, null, true, LINE, SpreadsheetApp.BorderStyle.SOLID);
-  sheet.setFrozenRows(5); sheet.setFrozenColumns(1);
+  sheet.setFrozenRows(5);
   sheet.setColumnWidth(1, 280);
   for (let c = 2; c <= W; c++) sheet.setColumnWidth(c, 130);
   sheet.setConditionalFormatRules([
