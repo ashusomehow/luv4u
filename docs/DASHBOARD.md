@@ -24,11 +24,33 @@ table, not from Meta: the pixel and the Conversions API miss buyers who come bac
 4. A **Kholona** menu appears. Kholona → **Set up the dashboard**. Google asks for permission (it needs to edit this
    Sheet, reach kholona.in and refresh on a timer). Paste `REPORT_TOKEN` when asked.
 
-It loads the last 120 days at once. Change the website, GST, Razorpay fee or days in the **Settings** tab.
+It loads the last 120 days at once. Change the website, GST, Razorpay fee, the date the fee starts or days in the
+**Settings** tab.
 
-## Every morning (1 minute)
+**Updating an existing Sheet** to a newer script: Extensions → Apps Script, select all, paste the new file, save, then
+Kholona → **Set up the dashboard**. Typed ad spend and settings are kept.
 
-Ads Manager → yesterday → "Amount spent" (all campaigns) → type it in **Ad spend** next to yesterday's date.
+## Fill ad spend automatically (recommended, 5 minutes once)
+
+The Sheet can pull spend from Meta every hour, so you type nothing. It fills the last 14 days of **Ad spend**: the
+total (B), Meta's purchase count (C) and each campaign (E–G). A campaign fills a column when its name has the word
+**sorry**, **birthday** (or January) or **love**. Anything else still counts in the total, and the status line names it.
+
+1. You need a Meta app in your business. If you have none: developers.facebook.com → My apps → Create app → Other →
+   Business → connect it to your business portfolio.
+2. business.facebook.com → Settings → Users → **System users** → Add → name it "Kholona sheet", role Employee.
+3. On that system user: **Assign assets** → Ad accounts → your ad account → **View performance** → Save.
+4. **Generate new token** → pick your app → expiry **Never** → tick **ads_read** → Generate. Copy the token.
+5. In the Sheet: Kholona → **Connect Meta Ads…** → paste the ad account ID (the long number in Ads Manager), then the token.
+
+The token is kept in the script's private settings, not in any cell. To stop, run Connect Meta Ads… again and leave
+the token blank. Days come in the ad account's time zone (set it to Asia/Kolkata in Ads Manager settings so days line up).
+
+## Every morning without Meta connected (1 minute)
+
+Ads Manager → yesterday → "Amount spent" for each campaign → type them in **Ad spend** next to yesterday's date, in the
+**Sorry**, **Birthday** and **I love you** columns (E–G). The total works itself out; leave column B blank. (Older days
+with a total typed in B still work, and a number in B wins over E–G.)
 Optionally type the "Purchases" Ads Manager shows for that day in column C. Kholona → Refresh now, or wait for the hourly refresh.
 A blank spend cell means "no spend entered" and is cleared in Supabase too: the Sheet is the source of truth.
 
@@ -69,7 +91,8 @@ save, reload the Sheet, then Kholona → Refresh now.
 | | |
 |---|---|
 | Ad spend incl. GST | typed spend × (1 + GST). Meta bills 18% GST on top; set GST to 0% in Settings if you claim it back. |
-| Revenue after fees | what buyers paid × (1 − Razorpay fee). The fee defaults to 2.36% (2% + 18% GST). |
+| Revenue after fees | what buyers paid × (1 − Razorpay fee), only for days on or after **Razorpay fee starts on** (Settings, default 28 Dec 2026; earlier sales had no fee). The fee defaults to 2.36% (2% + 18% GST). |
+| By campaign (Dashboard) | last 7 days per campaign: spend typed in E–G (incl. GST), sales matched by gift (Sorry ad → sorry gifts, Birthday ad → birthday gifts, I love you ad → I love you and other gifts), revenue at the average revenue after fees per sale, profit, real ROAS, cost per sale. |
 | Profit | revenue after fees − ad spend incl. GST. Creator payouts are not taken off (see /admin/referrals). |
 | Real ROAS | revenue after fees ÷ ad spend incl. GST. Above 1.0x is profit. |
 | Sales | paid orders by the India date they were paid. Free-code unlocks are counted separately, never as sales. |
