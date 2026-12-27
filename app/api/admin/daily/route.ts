@@ -30,12 +30,25 @@ function clean(row: Record<string, unknown>): DayRow {
   return out;
 }
 
+/** Sales per product (gift type) per day from product_report() (migration 0014), or null if it is not installed. */
+async function products(days: number) {
+  const { data, error } = await supabase().rpc('product_report', { days });
+  if (error) {
+    if (/PGRST202|42883|product_report/.test(`${error.code ?? ''} ${error.message ?? ''}`)) return null;
+    throw error;
+  }
+  return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
+    day: String(r.day ?? '').slice(0, 10), product: String(r.product ?? 'unknown'),
+    sales: Number(r.sales) || 0, ad_sales: Number(r.ad_sales) || 0, revenue: Number(r.revenue) || 0,
+  }));
+}
+
 const csvCell = (v: unknown) => (v === null || v === undefined ? '' : /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
 
 /**
  * GET: one row per day (India time, newest first) for the last `days` days (default 120, at most 400): ad spend as
  * typed in, the funnel from our own events, and real sales and revenue from payments (not Meta's numbers).
- * `?format=csv` returns the same as CSV. Needs REPORT_TOKEN (or ADMIN_TOKEN) as a Bearer token.
+ * `products` adds sales per gift type per day (migration 0014; empty until it is run). `?format=csv` returns the rows as CSV. Needs REPORT_TOKEN (or ADMIN_TOKEN) as a Bearer token.
  */
 export const GET = handle(async (request: Request) => {
   const unavailable = requireBackend();
@@ -53,7 +66,8 @@ export const GET = handle(async (request: Request) => {
     const body = [COLUMNS.join(','), ...rows.map((r) => COLUMNS.map((c) => csvCell(r[c])).join(','))].join('\n') + '\n';
     return new Response(body, { headers: { 'content-type': 'text/csv; charset=utf-8', 'cache-control': 'no-store' } });
   }
-  return json({ ok: true, days, timeZone: 'Asia/Kolkata', generatedAt: new Date().toISOString(), rows });
+  const byProduct = await products(days);
+  return json({ ok: true, days, timeZone: 'Asia/Kolkata', generatedAt: new Date().toISOString(), rows, products: byProduct ?? [], productsInstalled: byProduct !== null });
 });
 
 /**

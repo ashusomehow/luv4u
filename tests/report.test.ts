@@ -45,6 +45,16 @@ describe('daily money report', () => {
     expect(csv.split('\n')[1]).toMatch(/^2026-11-06,812\.4,1,0/);
   });
 
+  it('adds sales per product, and an empty list until migration 0014 is run', async () => {
+    fake.functions.daily_report = () => ({ data: [day('2026-12-27')] });
+    let data = await (await GET(req('/api/admin/daily'))).json();
+    expect(data).toMatchObject({ products: [], productsInstalled: false });
+    fake.functions.product_report = () => ({ data: [{ day: '2026-12-27', product: 'proposal', sales: '2', ad_sales: '0', revenue: '398.00' }] });
+    data = await (await GET(req('/api/admin/daily?days=7'))).json();
+    expect(fake.rpcCalls.at(-1)).toEqual({ name: 'product_report', args: { days: 7 } });
+    expect(data).toMatchObject({ productsInstalled: true, products: [{ day: '2026-12-27', product: 'proposal', sales: 2, ad_sales: 0, revenue: 398 }] });
+  });
+
   it('says which migration to run when the report is not installed', async () => {
     const res = await GET(req('/api/admin/daily'));
     expect(res.status).toBe(503);
