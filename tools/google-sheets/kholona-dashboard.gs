@@ -10,16 +10,18 @@
  *   2. Reload the Sheet. A "Kholona" menu appears. Kholona -> Set up the dashboard (allow access when asked).
  *   3. Paste the access key (REPORT_TOKEN from Vercel) when asked. Done.
  * This file is plain ASCII on purpose (special characters are written as \uXXXX), so it survives any copy and paste.
- * Each morning: type yesterday's spend for each campaign (Sorry, Birthday, I love you) from Ads Manager in "Ad spend".
+ * Ad spend fills itself once you connect Meta (Kholona -> Connect Meta Ads...). Without it, type each campaign's spend in "Ad spend".
  * Updating an existing sheet: paste the new file over the old one, save, then Kholona -> Set up the dashboard (your data is kept).
  */
 
 const TZ = 'Asia/Kolkata';
-const KEY_PROP = 'KHOLONA_REPORT_KEY';
+const KEY_PROP = 'KHOLONA_REPORT_KEY', META_TOKEN_PROP = 'KHOLONA_META_TOKEN', META_ACT_PROP = 'KHOLONA_META_ACCOUNT';
+const META_API = 'https://graph.facebook.com/v21.0';
 const TAB = { settings: 'Settings', spend: 'Ad spend', daily: 'Daily', dash: 'Dashboard', chart: 'Chart data', checkout: 'Checkout', steps: 'Maker steps' };
 const INK = '#3a1f2b', PINK = '#e0457b', SOFT = '#fdf0f4', LINE = '#f1d6df', GOOD_BG = '#e3f5e9', GOOD = '#1e7b45', BAD_BG = '#fde2e1', BAD = '#b3261e', MEH_BG = '#fff4d6';
 /** Your Meta campaigns, each matched to the gift its ads sell (the "Daily" column with that gift's sales). */
-const CAMPAIGNS = [{ name: 'Sorry', sales: 'W' }, { name: 'Birthday', sales: 'V' }, { name: 'I love you', sales: 'X' }];
+/* match: a Meta campaign whose name has one of these words fills that column (first match wins). */
+const CAMPAIGNS = [{ name: 'Sorry', sales: 'W', match: /sorry|apolog/i }, { name: 'Birthday', sales: 'V', match: /birthday|bday|january/i }, { name: 'I love you', sales: 'X', match: /love|ily|valentine/i }];
 const MONEY = '"\u20b9"#,##0', MONEY2 = '"\u20b9"#,##0.00', X = '0.00"x"', PCT = '0%', INT = '#,##0', DATE = 'ddd d mmm yyyy';
 
 /* ------------------------------------------------------------------ menu */
@@ -28,6 +30,7 @@ function onOpen() {
   SpreadsheetApp.getUi().createMenu('Kholona')
     .addItem('Refresh now', 'refresh')
     .addItem('Set access key\u2026', 'setKey')
+    .addItem('Connect Meta Ads\u2026 (fills ad spend for you)', 'connectMeta')
     .addSeparator()
     .addItem('Set up the dashboard (or repair it)', 'setup')
     .addToUi();
@@ -41,6 +44,77 @@ function setKey() {
   if (key.length < 24) { ui.alert('That key looks too short. Copy the whole REPORT_TOKEN value.'); return false; }
   PropertiesService.getScriptProperties().setProperty(KEY_PROP, key);
   return true;
+}
+
+/** Saves the Meta ad account and a token with ads_read, checks them, and refreshes. A blank token disconnects. */
+function connectMeta() {
+  const ui = SpreadsheetApp.getUi(), props = PropertiesService.getScriptProperties();
+  const a = ui.prompt('Meta ad account', 'Your ad account ID (Ads Manager, the number next to the account name, like 1234567890).', ui.ButtonSet.OK_CANCEL);
+  if (a.getSelectedButton() !== ui.Button.OK) return;
+  const act = a.getResponseText().replace(/\D/g, '');
+  if (act.length < 6) { ui.alert('That does not look like an ad account ID. It is a long number.'); return; }
+  const t = ui.prompt('Meta access token', 'Paste the system user token with ads_read (docs/DASHBOARD.md has the steps). Leave it blank to disconnect.', ui.ButtonSet.OK_CANCEL);
+  if (t.getSelectedButton() !== ui.Button.OK) return;
+  const token = t.getResponseText().trim();
+  if (!token) { props.deleteProperty(META_TOKEN_PROP); props.deleteProperty(META_ACT_PROP); ui.alert('Meta disconnected. Type ad spend in \u2018Ad spend\u2019 again.'); return; }
+  const test = fetchMeta_(act, token, addDays_(todayYmd_(), -1), todayYmd_());
+  if (test.error) { ui.alert(test.error); return; }
+  props.setProperty(META_TOKEN_PROP, token); props.setProperty(META_ACT_PROP, act);
+  ui.alert('Connected. Ad spend now fills itself every hour (the last 14 days, per campaign).');
+  refresh();
+}
+
+/** Spend and purchases per day from Meta, split by campaign: { days: { 'yyyy-MM-dd': { total, meta, parts } }, unmatched } or { error }. */
+function fetchMeta_(act, token, since, until) {
+  const q = { level: 'campaign', fields: 'campaign_name,spend,actions', time_increment: 1, limit: 500, time_range: JSON.stringify({ since: since, until: until }) };
+  let url = META_API + '/act_' + act + '/insights?' + Object.keys(q).map((k) => k + '=' + encodeURIComponent(q[k])).join('&');
+  const days = {}, unmatched = {};
+  const bought = (acts) => {
+    for (const type of ['omni_purchase', 'purchase', 'offsite_conversion.fb_pixel_purchase']) {
+      const hit = (acts || []).find((x) => x.action_type === type);
+      if (hit) return Number(hit.value) || 0;
+    }
+    return 0;
+  };
+  for (let page = 0; url && page < 20; page++) {
+    const res = UrlFetchApp.fetch(url, { headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true });
+    let body = {};
+    try { body = JSON.parse(res.getContentText()); } catch (e) { /* not JSON */ }
+    if (res.getResponseCode() !== 200) {
+      const msg = (body.error && body.error.message) || ('HTTP ' + res.getResponseCode());
+      return { error: 'Meta refused: ' + msg.slice(0, 160) + ' Check the token (ads_read) and the ad account ID.' };
+    }
+    (body.data || []).forEach((r) => {
+      const d = days[r.date_start] || (days[r.date_start] = { total: 0, meta: 0, parts: CAMPAIGNS.map(() => 0) });
+      const spend = Number(r.spend) || 0, i = CAMPAIGNS.findIndex((c) => c.match.test(r.campaign_name || ''));
+      d.total += spend; d.meta += bought(r.actions);
+      if (i >= 0) d.parts[i] += spend; else if (spend > 0) unmatched[r.campaign_name] = true;
+    });
+    url = (body.paging && body.paging.next) || '';
+  }
+  return { days: days, unmatched: Object.keys(unmatched) };
+}
+
+/** Fills the last 14 days of "Ad spend" from Meta (total, Meta purchases, and each campaign). Returns a note for the status line. */
+function syncMeta_(sheet) {
+  const props = PropertiesService.getScriptProperties();
+  const token = props.getProperty(META_TOKEN_PROP), act = props.getProperty(META_ACT_PROP);
+  if (!token || !act || sheet.getLastRow() < 2) return '';
+  const today = todayYmd_(), since = addDays_(today, -13);
+  const got = fetchMeta_(act, token, since, today);
+  if (got.error) return ' \u00b7 ' + got.error;
+  const range = sheet.getRange(2, 1, sheet.getLastRow() - 1, 7), vals = range.getValues();
+  let n = 0;
+  vals.forEach((r) => {
+    const d = ymdOf_(r[0]);
+    if (!d || d < since || d > today) return;
+    const g = got.days[d] || { total: 0, meta: 0, parts: CAMPAIGNS.map(() => 0) };
+    r[1] = Math.round(g.total * 100) / 100; r[2] = g.meta;
+    g.parts.forEach((v, i) => { r[4 + i] = v ? Math.round(v * 100) / 100 : ''; });
+    n++;
+  });
+  range.setValues(vals);
+  return ' \u00b7 Meta: ' + n + ' days of spend filled' + (got.unmatched.length ? ' (counted in the total only, rename to match a column: ' + got.unmatched.join(', ').slice(0, 120) + ')' : '');
 }
 
 /** Builds (or repairs) every tab, the charts and the hourly refresh. Your typed ad spend and settings are kept. */
@@ -79,6 +153,7 @@ function refresh() {
   const days = Math.max(7, Math.min(400, Math.floor(Number(settings.getRange('B7').getValue()) || 120)));
   const spendTab = ss.getSheetByName(TAB.spend);
   addMissingDates_(spendTab);
+  const metaNote = syncMeta_(spendTab);
 
   const pushed = pushSpend_(spendTab, base, key);
   if (pushed.error) { status_(ss, pushed.error); return; }
@@ -89,7 +164,7 @@ function refresh() {
   writeDaily_(ss.getSheetByName(TAB.daily), rows);
   const extra = refreshCheckout_(ss, base, key);
   settings.getRange('B10').setValue(new Date());
-  status_(ss, 'OK \u00b7 ' + rows.length + ' days loaded \u00b7 ad spend saved for ' + pushed.saved + ' day(s)' + (pushed.skipped ? ' \u00b7 ' + pushed.skipped + ' cell(s) in Ad spend are not numbers, so they were skipped' : '') + (pushed.badDates ? ' \u00b7 ' + pushed.badDates + ' date(s) in Ad spend column A are not dates' : '') + extra);
+  status_(ss, 'OK \u00b7 ' + rows.length + ' days loaded \u00b7 ad spend saved for ' + pushed.saved + ' day(s)' + (pushed.skipped ? ' \u00b7 ' + pushed.skipped + ' cell(s) in Ad spend are not numbers, so they were skipped' : '') + (pushed.badDates ? ' \u00b7 ' + pushed.badDates + ' date(s) in Ad spend column A are not dates' : '') + extra + metaNote);
 }
 
 function explain_(res) {

@@ -30,7 +30,23 @@ It loads the last 120 days at once. Change the website, GST, Razorpay fee, the d
 **Updating an existing Sheet** to a newer script: Extensions → Apps Script, select all, paste the new file, save, then
 Kholona → **Set up the dashboard**. Typed ad spend and settings are kept.
 
-## Every morning (1 minute)
+## Fill ad spend automatically (recommended, 5 minutes once)
+
+The Sheet can pull spend from Meta every hour, so you type nothing. It fills the last 14 days of **Ad spend**: the
+total (B), Meta's purchase count (C) and each campaign (E–G). A campaign fills a column when its name has the word
+**sorry**, **birthday** (or January) or **love**. Anything else still counts in the total, and the status line names it.
+
+1. You need a Meta app in your business. If you have none: developers.facebook.com → My apps → Create app → Other →
+   Business → connect it to your business portfolio.
+2. business.facebook.com → Settings → Users → **System users** → Add → name it "Kholona sheet", role Employee.
+3. On that system user: **Assign assets** → Ad accounts → your ad account → **View performance** → Save.
+4. **Generate new token** → pick your app → expiry **Never** → tick **ads_read** → Generate. Copy the token.
+5. In the Sheet: Kholona → **Connect Meta Ads…** → paste the ad account ID (the long number in Ads Manager), then the token.
+
+The token is kept in the script's private settings, not in any cell. To stop, run Connect Meta Ads… again and leave
+the token blank. Days come in the ad account's time zone (set it to Asia/Kolkata in Ads Manager settings so days line up).
+
+## Every morning without Meta connected (1 minute)
 
 Ads Manager → yesterday → "Amount spent" for each campaign → type them in **Ad spend** next to yesterday's date, in the
 **Sorry**, **Birthday** and **I love you** columns (E–G). The total works itself out; leave column B blank. (Older days
