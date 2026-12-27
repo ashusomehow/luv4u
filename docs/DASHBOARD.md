@@ -60,13 +60,24 @@ A blank spend cell means "no spend entered" and is cleared in Supabase too: the 
 
 **Dashboard**, top to bottom:
 
-- **Tiles, last 7 days:** profit, real ROAS, sales a day, month-end profit forecast (this month so far plus the remaining
+- **Filters (row 3, stays put while you scroll):** 📅 Period (last 7 / 14 / 30 days, this month, last month, yesterday,
+  today, or custom dates in E3–G3) and 🎯 Campaign (all ads or one). The tiles, the campaign table, the pink column of
+  the table, the previous-period column and most insights follow them; the comparison is always the same number of days
+  just before. The campaign filter changes ad spend, revenue, profit, ROAS, sales and cost per sale; site rows stay for
+  everyone. Your choice is kept when the dashboard is rebuilt.
+- **Insights** include: break-even pace (sales a day needed vs made), what moving the weakest campaign's budget to the
+  best would have made, spend in no campaign, **marginal ROAS** (a least-squares line of daily revenue on daily spend over
+  the last 30 days: what the next ₹100 returns, the correlation, and revenue a day without ads), whether yesterday was
+  unusual (z-score against the 28 days before), the biggest funnel leak and what +10 points there is worth, Meta's count
+  vs real sales, weekdays, gift mix and the best day. The numbers behind them are in the hidden Chart data tab (AJ–AK).
+
+- **Tiles, for the period picked:** profit, real ROAS, sales a day, month-end profit forecast (this month so far plus the remaining
   days at the last 7 days' pace), cost per sale against the break-even cost per sale, visitor → sale. Each with the change
   against the 7 days before.
-- **By campaign, last 7 days:** spend, sales, revenue, profit, real ROAS, cost per sale, a 14-day profit sparkline and
+- **By campaign, for the period picked:** spend, sales, revenue, profit, real ROAS, cost per sale, a 14-day profit sparkline and
   **What to do**: 🟢 scale +20% (ROAS ≥ 1.5x), 🟡 hold and test creatives (1.0–1.5x), 🔴 cut or pause (below 1.0x, or 2×
   break-even spent with no sale), ⚪ too early (under 3 sales and under 3× break-even spent: ROAS on 1–2 sales is luck).
-- **The period table:** Today so far · Yesterday · Last 7 days · The 7 before · 7 days vs before (green = better,
+- **The period table:** Today so far · Yesterday · the period picked · the previous period · Change (green = better,
   red = worse; cost per sale going up is red) · Last 30 days · This month, for ad spend incl. GST, revenue after
 fees, profit, real ROAS, sales, cost per sale, revenue per sale, sales from ad clicks, Meta's count and how much of the
 real sales it saw, visitors, visitor → sale, gifts made, saw the price, tapped pay, free-code unlocks. Then, in plain words:
