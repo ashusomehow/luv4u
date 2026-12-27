@@ -20,8 +20,12 @@ const META_API = 'https://graph.facebook.com/v21.0';
 const TAB = { settings: 'Settings', spend: 'Ad spend', daily: 'Daily', dash: 'Dashboard', chart: 'Chart data', checkout: 'Checkout', steps: 'Maker steps' };
 const INK = '#3a1f2b', PINK = '#e0457b', SOFT = '#fdf0f4', LINE = '#f1d6df', GOOD_BG = '#e3f5e9', GOOD = '#1e7b45', BAD_BG = '#fde2e1', BAD = '#b3261e', MEH_BG = '#fff4d6';
 /** Your Meta campaigns, each matched to the gift its ads sell (the "Daily" column with that gift's sales). */
-/* match: a Meta campaign whose name has one of these words fills that column (first match wins). */
-const CAMPAIGNS = [{ name: 'Sorry', sales: 'W', match: /sorry|apolog/i }, { name: 'Birthday', sales: 'V', match: /birthday|bday|january/i }, { name: 'I love you', sales: 'X', match: /love|ily|valentine/i }];
+/* words: a Meta campaign whose name contains one of these fills that column (first match wins). Editable in Settings rows 14-16. */
+const CAMPAIGNS = [
+  { name: 'Sorry', sales: 'W', words: 'sorry, apolog, maaf', color: '#6d5dfc' },
+  { name: 'Birthday', sales: 'V', words: 'birthday, bday, hbd, hpd, january', color: '#f2a33a' },
+  { name: 'I love you', sales: 'X', words: 'love, ily, valentine, propose', color: PINK },
+];
 const MONEY = '"\u20b9"#,##0', MONEY2 = '"\u20b9"#,##0.00', X = '0.00"x"', PCT = '0%', INT = '#,##0', DATE = 'ddd d mmm yyyy';
 
 /* ------------------------------------------------------------------ menu */
@@ -64,11 +68,18 @@ function connectMeta() {
   refresh();
 }
 
+/** The words for each campaign column: Settings rows 14-16, or the defaults. */
+function matchers_() {
+  const st = SpreadsheetApp.getActive().getSheetByName(TAB.settings);
+  const typed = st ? st.getRange(14, 2, CAMPAIGNS.length, 1).getValues().map((r) => String(r[0]).trim()) : [];
+  return CAMPAIGNS.map((c, i) => (typed[i] || c.words).toLowerCase().split(',').map((w) => w.trim()).filter(Boolean));
+}
+
 /** Spend and purchases per day from Meta, split by campaign: { days: { 'yyyy-MM-dd': { total, meta, parts } }, unmatched } or { error }. */
 function fetchMeta_(act, token, since, until) {
   const q = { level: 'campaign', fields: 'campaign_name,spend,actions', time_increment: 1, limit: 500, time_range: JSON.stringify({ since: since, until: until }) };
   let url = META_API + '/act_' + act + '/insights?' + Object.keys(q).map((k) => k + '=' + encodeURIComponent(q[k])).join('&');
-  const days = {}, unmatched = {};
+  const days = {}, unmatched = {}, words = matchers_();
   const bought = (acts) => {
     for (const type of ['omni_purchase', 'purchase', 'offsite_conversion.fb_pixel_purchase']) {
       const hit = (acts || []).find((x) => x.action_type === type);
@@ -86,7 +97,7 @@ function fetchMeta_(act, token, since, until) {
     }
     (body.data || []).forEach((r) => {
       const d = days[r.date_start] || (days[r.date_start] = { total: 0, meta: 0, parts: CAMPAIGNS.map(() => 0) });
-      const spend = Number(r.spend) || 0, i = CAMPAIGNS.findIndex((c) => c.match.test(r.campaign_name || ''));
+      const spend = Number(r.spend) || 0, name = String(r.campaign_name || '').toLowerCase(), i = words.findIndex((ws) => ws.some((w) => name.includes(w)));
       d.total += spend; d.meta += bought(r.actions);
       if (i >= 0) d.parts[i] += spend; else if (spend > 0) unmatched[r.campaign_name] = true;
     });
@@ -114,7 +125,7 @@ function syncMeta_(sheet) {
     n++;
   });
   range.setValues(vals);
-  return ' \u00b7 Meta: ' + n + ' days of spend filled' + (got.unmatched.length ? ' (counted in the total only, rename to match a column: ' + got.unmatched.join(', ').slice(0, 120) + ')' : '');
+  return ' \u00b7 Meta: ' + n + ' days of spend filled' + (got.unmatched.length ? ' (in the total only; add a word from its name in Settings rows 14\u201316: ' + got.unmatched.join(', ').slice(0, 120) + ')' : '');
 }
 
 /** Builds (or repairs) every tab, the charts and the hourly refresh. Your typed ad spend and settings are kept. */
@@ -259,6 +270,8 @@ function writeDaily_(sheet, rows) {
       r.ad_sales, `=D${n}-L${n}`, r.visitors, r.ad_visitors, r.makers, r.gifts_made, r.unlock_views, r.pay_clicks, r.checkouts,
       `=IF(N${n}>0,D${n}/N${n},"")`, r.birthday_sales, r.sorry_sales, `=D${n}-V${n}-W${n}`, r.creator_sales, r.free_unlocks,
       ...['E', 'F', 'G'].map((c) => `=${part(c)}*(1+GST)`),
+      ...CAMPAIGNS.map((c) => `=IF(D${n}>0,${c.sales}${n}*F${n}/D${n},0)`),
+      ...['AA', 'AB', 'AC'].map((c, i) => `=${['AD', 'AE', 'AF'][i]}${n}-${c}${n}`),
     ];
   });
   sheet.getRange(2, 1, out.length, DAILY_HEADERS.length).setValues(out);
@@ -302,6 +315,13 @@ function buildSettings_(ss) {
   s.getRange('A10').setValue('Last refreshed').setFontWeight('bold');
   s.getRange('B10').setNumberFormat('d mmm yyyy, h:mm am/pm');
   s.getRange('A11').setValue('Status').setFontWeight('bold');
+  s.getRange('A13').setValue('Meta campaign names').setFontWeight('bold').setFontColor(PINK);
+  s.getRange('C13').setValue('A Meta campaign fills a column when its name contains one of these words (any case, comma-separated; the top row wins). Refresh after a change.').setFontColor('#8a6b78');
+  CAMPAIGNS.forEach((c, i) => {
+    s.getRange(14 + i, 1).setValue(c.name + ' campaign names contain').setFontWeight('bold');
+    if (s.getRange(14 + i, 2).getValue() === '') s.getRange(14 + i, 2).setValue(c.words);
+  });
+  s.getRange(14, 2, CAMPAIGNS.length, 1).setBackground(SOFT);
   s.setColumnWidth(1, 230); s.setColumnWidth(2, 260); s.setColumnWidth(3, 520);
   ss.setNamedRange('GST', s.getRange('B4'));
   ss.setNamedRange('FEE', s.getRange('B5'));
@@ -338,7 +358,9 @@ const DAILY_HEADERS = [
   ['Visitors', 'People on the site (not gift links)'], ['Visitors from ads', ''], ['Started making', 'Opened the gift maker'], ['Gifts made', ''],
   ['Saw the price', 'Reached the unlock page'], ['Tapped pay', ''], ['Checkouts', 'Payment windows opened'], ['Visitor \u2192 sale', 'Sales \u00f7 visitors'],
   ['Birthday sales', ''], ['Sorry sales', ''], ['Other gift sales', 'Other gift types, or a deleted gift'], ['Creator-code sales', ''], ['Free-code unlocks', 'Not revenue'],
-  ...CAMPAIGNS.map((c) => [c.name + ' ad spend incl. GST', 'Typed per campaign in "Ad spend"']),
+  ...CAMPAIGNS.map((c) => [c.name + ' ad spend incl. GST', 'From "Ad spend" (Meta, or typed)']),
+  ...CAMPAIGNS.map((c) => [c.name + ' revenue after fees', 'Its gift\u2019s sales \u00d7 that day\u2019s revenue after fees per sale']),
+  ...CAMPAIGNS.map((c) => [c.name + ' profit', 'Revenue after fees minus its ad spend incl. GST']),
 ];
 
 function buildDaily_(ss) {
@@ -349,7 +371,7 @@ function buildDaily_(ss) {
   s.setRowHeight(1, 42);
   s.setFrozenRows(1); s.setFrozenColumns(1);
   s.setColumnWidth(1, 130);
-  const fmt = { A: DATE, B: MONEY, C: MONEY, D: INT, E: MONEY, F: MONEY, G: MONEY, H: X, I: MONEY, J: INT, K: PCT, L: INT, M: INT, N: INT, O: INT, P: INT, Q: INT, R: INT, S: INT, T: INT, U: '0.0%', V: INT, W: INT, X: INT, Y: INT, Z: INT, AA: MONEY, AB: MONEY, AC: MONEY };
+  const fmt = { A: DATE, B: MONEY, C: MONEY, D: INT, E: MONEY, F: MONEY, G: MONEY, H: X, I: MONEY, J: INT, K: PCT, L: INT, M: INT, N: INT, O: INT, P: INT, Q: INT, R: INT, S: INT, T: INT, U: '0.0%', V: INT, W: INT, X: INT, Y: INT, Z: INT, AA: MONEY, AB: MONEY, AC: MONEY, AD: MONEY, AE: MONEY, AF: MONEY, AG: MONEY, AH: MONEY, AI: MONEY };
   Object.keys(fmt).forEach((c) => s.getRange(c + '2:' + c).setNumberFormat(fmt[c]));
   s.getRange('C2:H').setBackground(SOFT);
   const roas = s.getRange('H2:H'), profit = s.getRange('G2:G');
@@ -362,25 +384,28 @@ function buildDaily_(ss) {
   ]);
 }
 
-/** A hidden tab the charts read: the last 30 days oldest first, the funnel, the gift mix and the funnel's step rates. */
+/** Dashboard rows: the period table starts at ROW.head. The hidden "Chart data" tab reads some of these. */
+const ROW = { head: 8, from: 9, to: 10, spend: 11, rev: 12, profit: 13, roas: 14, sales: 15, cps: 16, rps: 17, adSales: 18, meta: 19, metaSaw: 20, visitors: 21, conv: 22, gifts: 23, saw: 24, tapped: 25, free: 26 };
+/* "\u20b9" amount with a minus sign in front when negative, for text. */
+const rs_ = (x) => `IF(${x}<0,"-\u20b9","\u20b9")&TEXT(ABS(${x}),"#,##0")`;
+/* "up 12% vs the 7 days before" style text for a relative change cell. */
+const pctDelta_ = (cell) => `IF(ISNUMBER(${cell}),IF(${cell}>=0,"\u25b2 ","\u25bc ")&TEXT(ABS(${cell}),"0%")&" vs the 7 days before","")`;
+
+/** A hidden tab the charts read: the last 30 days oldest first, the funnel, the gift mix, the funnel's step rates, profit per campaign for 14 days and an average by weekday. */
 function buildChartData_(ss) {
   const s = tab_(ss, TAB.chart, 5);
   s.clear();
+  const DL = `'${TAB.daily}'`, d = `'${TAB.dash}'`;
   s.getRange('A1:H1').setValues([['Date', 'Ad spend incl. GST', 'Revenue after fees', 'Profit', 'Real ROAS', 'Sales from ad clicks', 'Other sales', 'Break-even (1.0x)']]);
-  s.getRange('A2').setFormula(`=IFERROR(SORT(FILTER({'${TAB.daily}'!A2:A,'${TAB.daily}'!C2:C,'${TAB.daily}'!F2:F,'${TAB.daily}'!G2:G,'${TAB.daily}'!H2:H,'${TAB.daily}'!L2:L,'${TAB.daily}'!M2:M},'${TAB.daily}'!A2:A>=TODAY()-30,'${TAB.daily}'!A2:A<=TODAY()),1,TRUE),"")`);
+  s.getRange('A2').setFormula(`=IFERROR(SORT(FILTER({${DL}!A2:A,${DL}!C2:C,${DL}!F2:F,${DL}!G2:G,${DL}!H2:H,${DL}!L2:L,${DL}!M2:M},${DL}!A2:A>=TODAY()-30,${DL}!A2:A<=TODAY()),1,TRUE),"")`);
   s.getRange('H2').setFormula('=ARRAYFORMULA(IF(A2:A32="","",1))');
   s.getRange('A2:A').setNumberFormat('d mmm');
-  const d = TAB.dash;
-  s.getRange('J1:K7').setValues([
+  s.getRange('J1:K6').setValues([
     ['Step (last 7 days)', 'People'],
-    ['Visitors', `='${d}'!D17`], ['Gifts made', `='${d}'!D19`], ['Saw the price', `='${d}'!D20`], ['Tapped pay', `='${d}'!D21`], ['Paid', `='${d}'!D11`], ['', ''],
+    ['Visitors', `=${d}!D${ROW.visitors}`], ['Gifts made', `=${d}!D${ROW.gifts}`], ['Saw the price', `=${d}!D${ROW.saw}`], ['Tapped pay', `=${d}!D${ROW.tapped}`], ['Paid', `=${d}!D${ROW.sales}`],
   ]);
-  s.getRange('M1:N4').setValues([
-    ['Gift (last 30 days)', 'Sales'],
-    ['Birthday', `=SUMIFS('${TAB.daily}'!V:V,'${TAB.daily}'!A:A,">="&'${d}'!E5,'${TAB.daily}'!A:A,"<="&'${d}'!E6)`],
-    ['Sorry', `=SUMIFS('${TAB.daily}'!W:W,'${TAB.daily}'!A:A,">="&'${d}'!E5,'${TAB.daily}'!A:A,"<="&'${d}'!E6)`],
-    ['Other', `=SUMIFS('${TAB.daily}'!X:X,'${TAB.daily}'!A:A,">="&'${d}'!E5,'${TAB.daily}'!A:A,"<="&'${d}'!E6)`],
-  ]);
+  const in30 = (col) => `=SUMIFS(${DL}!${col}:${col},${DL}!A:A,">="&${d}!G${ROW.from},${DL}!A:A,"<="&${d}!G${ROW.to})`;
+  s.getRange('M1:N4').setValues([['Gift (last 30 days)', 'Sales'], ['Birthday', in30('V')], ['Sorry', in30('W')], ['Other', in30('X')]]);
   // how many people get through each step (last 7 days); the smallest is the biggest leak
   s.getRange('P1:Q5').setValues([
     ['Step', 'Get through'],
@@ -389,128 +414,197 @@ function buildChartData_(ss) {
     ['people who see the price and tap pay', '=IF(K4>0,K5/K4,1)'],
     ['people who tap pay and finish paying', '=IF(K5>0,K6/K5,1)'],
   ]);
+  // profit per campaign and for everything, the last 14 full days, oldest first (sparklines and the campaign chart)
+  s.getRange('S1:W1').setValues([['Date'].concat(CAMPAIGNS.map((c) => c.name), ['All'])]);
+  s.getRange('S2').setFormula(`=IFERROR(SORT(FILTER({${DL}!A2:A,${DL}!AG2:AG,${DL}!AH2:AH,${DL}!AI2:AI,${DL}!G2:G},${DL}!A2:A>=TODAY()-14,${DL}!A2:A<=TODAY()-1),1,TRUE),"")`);
+  s.getRange('S2:S').setNumberFormat('d mmm');
+  // average sales and profit by weekday over the last 8 full weeks
+  const days = `${DL}!$A$2:$A$500`, win = `(${days}>=TODAY()-56)*(${days}<TODAY())`;
+  s.getRange('Y1:AA1').setValues([['Weekday', 'Avg sales', 'Avg profit']]);
+  ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].forEach((w, i) => {
+    const on = `${win}*(WEEKDAY(${days},2)=${i + 1})`, n = `SUMPRODUCT(${on})`;
+    s.getRange(2 + i, 25, 1, 3).setValues([[w, `=IFERROR(SUMPRODUCT(${on}*${DL}!$D$2:$D$500)/${n},0)`, `=IFERROR(SUMPRODUCT(${on}*${DL}!$G$2:$G$500)/${n},0)`]]);
+  });
   s.hideSheet();
 }
 
 function buildDashboard_(ss) {
   const s = tab_(ss, TAB.dash, 0);
   s.getCharts().forEach((c) => s.removeChart(c));
+  s.getRange(1, 1, s.getMaxRows(), s.getMaxColumns()).breakApart();
   s.clear();
   s.setHiddenGridlines(true);
-  const D = `'${TAB.daily}'`;
-  const sum = (col, c) => `=SUMIFS(${D}!$${col}:$${col},${D}!$A:$A,">="&${c}$5,${D}!$A:$A,"<="&${c}$6)`;
+  const D = `'${TAB.daily}'`, C = `'${TAB.chart}'`, P = ROW, MUTED = '#8a6b78';
+  const sum = (col, c) => `=SUMIFS(${D}!$${col}:$${col},${D}!$A:$A,">="&${c}$${P.from},${D}!$A:$A,"<="&${c}$${P.to})`;
 
   s.getRange('A1').setValue('Kholona \u00b7 daily money').setFontSize(20).setFontWeight('bold').setFontColor(INK);
-  s.getRange('A2').setFormula(`="Updated "&IF('${TAB.settings}'!B10="","never (Kholona \u2192 Refresh now)",TEXT('${TAB.settings}'!B10,"d mmm, h:mm am/pm"))&" \u00b7 revenue is real payments, not Meta\u2019s count \u00b7 "&'${TAB.settings}'!B11`).setFontColor('#8a6b78');
+  s.getRange('A2').setFormula(`="Updated "&IF('${TAB.settings}'!B10="","never (Kholona \u2192 Refresh now)",TEXT('${TAB.settings}'!B10,"d mmm, h:mm am/pm"))&" \u00b7 revenue is real payments, not Meta\u2019s count \u00b7 "&'${TAB.settings}'!B11`).setFontColor(MUTED);
 
-  s.getRange('A4:F4').setValues([['', 'Today so far', 'Yesterday', 'Last 7 days', 'Last 30 days', 'This month']]);
-  header_(s.getRange('A4:F4'));
-  s.getRange('A5:F6').setValues([
-    ['from', '=TODAY()', '=TODAY()-1', '=TODAY()-7', '=TODAY()-30', '=EOMONTH(TODAY(),-1)+1'],
-    ['to', '=TODAY()', '=TODAY()-1', '=TODAY()-1', '=TODAY()-1', '=TODAY()'],
+  // ---- the period table (left)
+  s.getRange(`A${P.head}:H${P.to}`).setValues([
+    ['', 'Today so far', 'Yesterday', 'Last 7 days', 'The 7 before', '7 days vs before', 'Last 30 days', 'This month'],
+    ['from', '=TODAY()', '=TODAY()-1', '=TODAY()-7', '=TODAY()-14', '', '=TODAY()-30', '=EOMONTH(TODAY(),-1)+1'],
+    ['to', '=TODAY()', '=TODAY()-1', '=TODAY()-1', '=TODAY()-8', '', '=TODAY()-1', '=TODAY()'],
   ]);
-  s.getRange('A5:F6').setFontColor('#a38f98').setFontSize(9).setNumberFormat('d mmm');
-
+  header_(s.getRange(`A${P.head}:H${P.head}`));
+  s.getRange(`A${P.from}:H${P.to}`).setFontColor('#a38f98').setFontSize(9).setNumberFormat('d mmm');
+  const up = 1, down = -1, flat = 0, U = '"\u25b2 ', V = '"\u25bc ';
+  const dPct = `${U}"0%;${V}"0%;"\u2013"`, dMoney = `${U}\u20b9"#,##0;${V}\u20b9"#,##0;"\u2013"`, dX = `${U}"0.00"x";${V}"0.00"x";"\u2013"`, dPts = `${U}"0.0%;${V}"0.0%;"\u2013"`;
   const metrics = [
-    ['Ad spend (incl. GST)', (c) => sum('C', c), MONEY],
-    ['Revenue after fees', (c) => sum('F', c), MONEY],
-    ['Profit', (c) => `=${c}8-${c}7`, MONEY],
-    ['Real ROAS', (c) => `=IF(${c}7>0,${c}8/${c}7,"\u2013")`, X],
-    ['Sales', (c) => sum('D', c), INT],
-    ['Cost per sale', (c) => `=IF(AND(${c}7>0,${c}11>0),${c}7/${c}11,"\u2013")`, MONEY],
-    ['Revenue per sale', (c) => `=IF(${c}11>0,${sum('E', c).slice(1)}/${c}11,"\u2013")`, MONEY],
-    ['Sales from ad clicks', (c) => sum('L', c), INT],
-    ['Meta purchases (typed)', (c) => sum('J', c), INT],
-    ['Meta saw', (c) => `=IF(AND(${c}11>0,${c}15>0),${c}15/${c}11,"\u2013")`, PCT],
-    ['Visitors', (c) => sum('N', c), INT],
-    ['Visitor \u2192 sale', (c) => `=IF(${c}17>0,${c}11/${c}17,"\u2013")`, '0.0%'],
-    ['Gifts made', (c) => sum('Q', c), INT],
-    ['Saw the price', (c) => sum('R', c), INT],
-    ['Tapped pay', (c) => sum('S', c), INT],
-    ['Free-code unlocks', (c) => sum('Z', c), INT],
+    ['spend', 'Ad spend (incl. GST)', (c) => sum('C', c), MONEY, dPct, 'pct', flat],
+    ['rev', 'Revenue after fees', (c) => sum('F', c), MONEY, dPct, 'pct', up],
+    ['profit', 'Profit', (c) => `=${c}${P.rev}-${c}${P.spend}`, MONEY, dMoney, 'abs', up],
+    ['roas', 'Real ROAS', (c) => `=IF(${c}${P.spend}>0,${c}${P.rev}/${c}${P.spend},"\u2013")`, X, dX, 'abs', up],
+    ['sales', 'Sales', (c) => sum('D', c), INT, dPct, 'pct', up],
+    ['cps', 'Cost per sale', (c) => `=IF(AND(${c}${P.spend}>0,${c}${P.sales}>0),${c}${P.spend}/${c}${P.sales},"\u2013")`, MONEY, dPct, 'pct', down],
+    ['rps', 'Revenue per sale', (c) => `=IF(${c}${P.sales}>0,${sum('E', c).slice(1)}/${c}${P.sales},"\u2013")`, MONEY, dPct, 'pct', up],
+    ['adSales', 'Sales from ad clicks', (c) => sum('L', c), INT, dPct, 'pct', up],
+    ['meta', 'Meta purchases', (c) => sum('J', c), INT, dPct, 'pct', flat],
+    ['metaSaw', 'Meta saw', (c) => `=IF(AND(${c}${P.sales}>0,${c}${P.meta}>0),${c}${P.meta}/${c}${P.sales},"\u2013")`, PCT, dPts, 'abs', flat],
+    ['visitors', 'Visitors', (c) => sum('N', c), INT, dPct, 'pct', up],
+    ['conv', 'Visitor \u2192 sale', (c) => `=IF(${c}${P.visitors}>0,${c}${P.sales}/${c}${P.visitors},"\u2013")`, '0.0%', dPts, 'abs', up],
+    ['gifts', 'Gifts made', (c) => sum('Q', c), INT, dPct, 'pct', up],
+    ['saw', 'Saw the price', (c) => sum('R', c), INT, dPct, 'pct', up],
+    ['tapped', 'Tapped pay', (c) => sum('S', c), INT, dPct, 'pct', up],
+    ['free', 'Free-code unlocks', (c) => sum('Z', c), INT, dPct, 'pct', flat],
   ];
-  metrics.forEach((m, i) => {
-    const row = 7 + i;
-    s.getRange(row, 1).setValue(m[0]).setFontWeight('bold').setFontColor(INK);
-    ['B', 'C', 'D', 'E', 'F'].forEach((c, j) => s.getRange(row, 2 + j).setFormula(m[1](c)).setNumberFormat(m[2]));
+  const better = [], worse = [];
+  metrics.forEach((m) => {
+    const r = P[m[0]], now = `D${r}`, before = `E${r}`;
+    s.getRange(r, 1).setValue(m[1]).setFontWeight('bold').setFontColor(INK);
+    ['B', 'C', 'D', 'E', 'G', 'H'].forEach((c) => s.getRange(c + r).setFormula(m[2](c)).setNumberFormat(m[3]));
+    s.getRange('F' + r).setFormula(m[5] === 'pct'
+      ? `=IF(AND(ISNUMBER(${now}),ISNUMBER(${before})),IF(${before}=0,"\u2013",${now}/${before}-1),"\u2013")`
+      : `=IF(AND(ISNUMBER(${now}),ISNUMBER(${before})),${now}-${before},"\u2013")`).setNumberFormat(m[4]);
+    if (m[6] === up) better.push(s.getRange('F' + r));
+    if (m[6] === down) worse.push(s.getRange('F' + r));
   });
-  s.getRange('A7:F22').setBorder(null, null, true, null, null, true, LINE, SpreadsheetApp.BorderStyle.SOLID);
-  s.getRange('B7:F22').setHorizontalAlignment('right');
-  s.getRange('A8:F10').setFontWeight('bold').setFontSize(12);
-  const profitRow = s.getRange('B9:F9'), roasRow = s.getRange('B10:F10'), campProfit = s.getRange('L16:L18'), campRoas = s.getRange('M16:M18');
+  for (let r = P.spend; r <= P.free; r += 2) s.getRange(`A${r}:H${r}`).setBackground('#fcf7f9');
+  s.getRange(`A${P.spend}:H${P.free}`).setBorder(null, null, true, null, null, true, LINE, SpreadsheetApp.BorderStyle.SOLID).setVerticalAlignment('middle');
+  s.getRange(`B${P.spend}:H${P.free}`).setHorizontalAlignment('right');
+  s.getRange(`A${P.rev}:H${P.roas}`).setFontWeight('bold').setFontSize(12);
+  s.getRange(`E${P.spend}:F${P.free}`).setFontColor(MUTED);
+  for (let r = P.spend; r <= P.free; r++) s.setRowHeight(r, 32);
+
+  // ---- tiles: the last 7 days at a glance
+  const ps = `IF(G${P.sales}>0,G${P.rps},PRICE)*(1-FEE)`; // what one sale leaves after the Razorpay fee, from now on
+  s.getRange('A3').setValue('Last 7 days at a glance').setFontWeight('bold').setFontColor(PINK);
+  const tiles = [
+    ['A', 'A', 'Profit', `=D${P.profit}`, MONEY, `=IF(ISNUMBER(F${P.profit}),IF(F${P.profit}>=0,"\u25b2 \u20b9","\u25bc \u20b9")&TEXT(ABS(F${P.profit}),"#,##0")&" vs the 7 days before","")`],
+    ['B', 'C', 'Real ROAS', `=D${P.roas}`, X, `=IF(ISNUMBER(D${P.roas}),IF(D${P.roas}>=1.5,"Making money",IF(D${P.roas}>=1,"Near break-even","Losing money")),"Needs ad spend")&IF(ISNUMBER(F${P.roas})," \u00b7 "&IF(F${P.roas}>=0,"\u25b2 ","\u25bc ")&TEXT(ABS(F${P.roas}),"0.00")&"x","")`],
+    ['D', 'E', 'Sales', `=D${P.sales}`, INT, `=TEXT(D${P.sales}/7,"0.0")&" a day"&IF(ISNUMBER(F${P.sales})," \u00b7 "&IF(F${P.sales}>=0,"\u25b2 ","\u25bc ")&TEXT(ABS(F${P.sales}),"0%"),"")`],
+    ['F', 'H', 'Month-end profit (forecast)', `=H${P.profit}+(EOMONTH(TODAY(),0)-TODAY())*D${P.profit}/7`, MONEY, `="So far "&${rs_('H' + P.profit)}&", plus "&(EOMONTH(TODAY(),0)-TODAY())&" more days at the last 7 days\u2019 pace"`],
+    ['J', 'L', 'Cost per sale', `=D${P.cps}`, MONEY, `=${pctDelta_('F' + P.cps)}`],
+    ['M', 'O', 'Break-even cost per sale', `=${ps}`, MONEY, `="In Ads Manager: cost per purchase under "&${rs_('M5/(1+GST)')}&" (before GST)"`],
+    ['P', 'R', 'Visitor \u2192 sale', `=D${P.conv}`, '0.0%', `=IF(ISNUMBER(F${P.conv}),IF(F${P.conv}>=0,"\u25b2 ","\u25bc ")&TEXT(ABS(F${P.conv})*100,"0.0")&" pts vs the 7 days before","")`],
+  ];
+  tiles.forEach((t) => {
+    const row = (n) => { const r = s.getRange(`${t[0]}${n}:${t[1]}${n}`); return t[0] === t[1] ? r : r.merge(); };
+    row(4).setValue(t[2].toUpperCase()).setFontSize(9).setFontWeight('bold').setFontColor(MUTED);
+    row(5).setFormula(t[3]).setNumberFormat(t[4]).setFontSize(22).setFontWeight('bold').setFontColor(INK);
+    row(6).setFormula(t[5]).setFontSize(9).setFontColor(MUTED).setWrap(true);
+    s.getRange(`${t[0]}4:${t[1]}6`).setBackground(SOFT).setHorizontalAlignment('center').setVerticalAlignment('middle')
+      .setBorder(true, true, true, true, null, null, '#ffffff', SpreadsheetApp.BorderStyle.SOLID_THICK);
+  });
+  s.setRowHeight(4, 24); s.setRowHeight(5, 44); s.setRowHeight(6, 34);
+
+  // ---- by campaign, last 7 days (right): sales matched by gift type, revenue after fees by day
+  s.getRange('J8').setValue('By campaign, last 7 days').setFontWeight('bold').setFontColor(PINK).setFontSize(13);
+  s.getRange('J9:R9').setValues([['Campaign', 'Ad spend', 'Sales', 'Revenue', 'Profit', 'Real ROAS', 'Cost per sale', 'Profit, 14 days', 'What to do']]);
+  header_(s.getRange('J9:R9'));
+  const in7 = (col) => `SUMIFS(${D}!$${col}:$${col},${D}!$A:$A,">="&$D$${P.from},${D}!$A:$A,"<="&$D$${P.to})`;
+  const spark = (col) => `=SPARKLINE(${C}!${col}2:${col}15,{"charttype","column";"color","${GOOD}";"negcolor","${BAD}"})`;
+  const verdict = (r) => `=IF(N(K${r})=0,"\u26aa Not running",IF(AND(L${r}=0,K${r}>=2*$M$5),"\u{1f534} Pause: no sales yet",IF(AND(L${r}<3,K${r}<3*$M$5),"\u26aa Too early to judge",IF(O${r}>=1.5,"\u{1f7e2} Scale budget +20%",IF(O${r}>=1,"\u{1f7e1} Hold, test new creatives","\u{1f534} Cut budget or pause")))))`;
+  CAMPAIGNS.forEach((c, i) => {
+    const r = 10 + i;
+    s.getRange(r, 10, 1, 9).setFormulas([[`="${c.name}"`, `=${in7(['AA', 'AB', 'AC'][i])}`, `=${in7(c.sales)}`, `=${in7(['AD', 'AE', 'AF'][i])}`,
+      `=M${r}-K${r}`, `=IF(K${r}>0,M${r}/K${r},"\u2013")`, `=IF(AND(K${r}>0,L${r}>0),K${r}/L${r},"\u2013")`, spark(['T', 'U', 'V'][i]), verdict(r)]]);
+  });
+  const tr = 10 + CAMPAIGNS.length, camp = `J10:J${tr - 1}`, cSpend = `K10:K${tr - 1}`, cProfit = `N10:N${tr - 1}`;
+  s.getRange(tr, 10, 1, 9).setFormulas([['="All ads"', `=D${P.spend}`, `=D${P.sales}`, `=D${P.rev}`, `=D${P.profit}`, `=D${P.roas}`, `=D${P.cps}`, spark('W'), verdict(tr)]]);
+  [['K', MONEY], ['L', INT], ['M', MONEY], ['N', MONEY], ['O', X], ['P', MONEY]].forEach((f) => s.getRange(`${f[0]}10:${f[0]}${tr}`).setNumberFormat(f[1]));
+  s.getRange(`K10:P${tr}`).setHorizontalAlignment('right');
+  s.getRange(`J10:R${tr}`).setVerticalAlignment('middle').setBorder(null, null, true, null, null, true, LINE, SpreadsheetApp.BorderStyle.SOLID);
+  s.getRange(`J10:J${tr}`).setFontWeight('bold');
+  s.getRange(`J${tr}:R${tr}`).setFontWeight('bold').setBackground('#fcf7f9').setBorder(true, null, null, null, null, null, INK, SpreadsheetApp.BorderStyle.SOLID);
+  s.getRange(`J${tr + 1}:R${tr + 1}`).merge().setWrap(true).setVerticalAlignment('top');
+  s.getRange(`J${tr + 1}`).setValue('Revenue is after fees. Sales are matched by gift (Sorry ad \u2192 sorry gifts, Birthday ad \u2192 birthday gifts, I love you ad \u2192 I love you and other gifts), so a gift\u2019s organic sales count for its campaign. "What to do" waits for 3 sales or 3\u00d7 the break-even spend: below that, ROAS is mostly luck. Scale in +20% steps every 2\u20133 days so Meta does not restart learning.').setFontColor(MUTED).setFontSize(9);
+  s.setRowHeight(tr + 1, 44);
+
+  // ---- what the numbers say (right)
+  const best = `SORT(FILTER({${D}!A2:A,${D}!G2:G},${D}!A2:A>=G${P.from},${D}!A2:A<=G${P.to}),2,FALSE)`;
+  const running = (fn) => `${fn}IFS(${cProfit},${cSpend},">0")`;
+  const insights = [
+    `=IF(D${P.spend}=0,"No ad spend in the last 7 days yet. Connect Meta (Kholona menu) or type it in \u2018Ad spend\u2019.",IF(D${P.roas}>=1.5,"\u2705 Last 7 days made money: real ROAS "&TEXT(D${P.roas},"0.00")&"x, profit "&${rs_('D' + P.profit)}&". Raise the best campaign\u2019s budget by about 20% every 2\u20133 days, not all at once.",IF(D${P.roas}>=1,"\u{1f7e1} Last 7 days are near break-even: real ROAS "&TEXT(D${P.roas},"0.00")&"x. Test 2\u20133 new hooks before spending more.","\u{1f534} Last 7 days lost "&${rs_('-D' + P.profit)}&" (real ROAS "&TEXT(D${P.roas},"0.00")&"x). Pause the weakest campaign, or fix the biggest leak below.")))`,
+    `=IF(COUNTIF(${cSpend},">0")<2,"",IFERROR("Best campaign: "&INDEX(${camp},MATCH(${running('MAX')},${cProfit},0))&" ("&${rs_(running('MAX'))}&" profit). Weakest: "&INDEX(${camp},MATCH(${running('MIN')},${cProfit},0))&" ("&${rs_(running('MIN'))}&"). Shift budget only once both have 3+ sales.",""))`,
+    `=IF(D${P.spend}-SUM(${cSpend})>1,${rs_(`D${P.spend}-SUM(${cSpend})`)}&" of the last 7 days\u2019 ad spend is in no campaign column. Add a word from that campaign\u2019s name in Settings (rows 14\u201316), then Kholona \u2192 Refresh now.","")`,
+    `=IF(D${P.sales}=0,"No sales in the last 7 days yet.",IF(D${P.meta}=0,"Meta reported no purchases in the last 7 days. Judge ads by real ROAS here.","Meta counted "&TEXT(D${P.meta},"0")&" of your "&TEXT(D${P.sales},"0")&" real sales in the last 7 days ("&TEXT(D${P.metaSaw},"0%")&"). Judge ads by real ROAS here, not Meta\u2019s ROAS."))`,
+    `=IF(SUM(${C}!Z2:Z8)=0,"","Weekdays, last 8 weeks: best "&INDEX(${C}!Y2:Y8,MATCH(MAX(${C}!AA2:AA8),${C}!AA2:AA8,0))&" ("&${rs_(`MAX(${C}!AA2:AA8)`)}&" profit a day on average), weakest "&INDEX(${C}!Y2:Y8,MATCH(MIN(${C}!AA2:AA8),${C}!AA2:AA8,0))&" ("&${rs_(`MIN(${C}!AA2:AA8)`)}&"). Few sales a day make this noisy: use it to time new creatives, not to switch ads off.")`,
+    `=IFERROR("Best day in the last 30: "&TEXT(INDEX(${best},1,1),"ddd d mmm")&", profit "&${rs_(`INDEX(${best},1,2)`)}&".","")`,
+    `="Funnel, last 7 days: "&TEXT(D${P.visitors},"#,##0")&" visitors \u2192 "&TEXT(D${P.gifts},"#,##0")&" made a gift \u2192 "&TEXT(D${P.saw},"#,##0")&" saw the price \u2192 "&TEXT(D${P.tapped},"#,##0")&" tapped pay \u2192 "&TEXT(D${P.sales},"#,##0")&" paid."`,
+    `=IF(D${P.visitors}=0,"","Biggest leak: only "&TEXT(MIN(${C}!Q2:Q5),"0%")&" of "&INDEX(${C}!P2:P5,MATCH(MIN(${C}!Q2:Q5),${C}!Q2:Q5,0))&". Work on that step first.")`,
+    `=IF(G${P.sales}=0,"","Last 30 days: "&TEXT(G${P.adSales}/G${P.sales},"0%")&" of sales came from a Meta ad click; birthday "&TEXT(${C}!N2/G${P.sales},"0%")&", sorry "&TEXT(${C}!N3/G${P.sales},"0%")&", other "&TEXT(${C}!N4/G${P.sales},"0%")&" of sales.")`,
+  ];
+  const i0 = tr + 3;
+  s.getRange(`J${i0 - 1}`).setValue('What the numbers say').setFontWeight('bold').setFontColor(PINK).setFontSize(13);
+  insights.forEach((f, i) => {
+    s.getRange(i0 + i, 10, 1, 9).merge().setWrap(true).setVerticalAlignment('middle');
+    s.getRange(i0 + i, 10).setFormula(f);
+  });
+  s.getRange(`J${i0}:R${i0 + insights.length - 1}`).setBackground(SOFT).setFontColor(INK)
+    .setBorder(null, null, null, null, null, true, '#ffffff', SpreadsheetApp.BorderStyle.SOLID);
+
+  // ---- colours
+  const rule = () => SpreadsheetApp.newConditionalFormatRule();
+  const twoCols = (r) => [s.getRange(`B${r}:E${r}`), s.getRange(`G${r}:H${r}`)];
+  const profits = twoCols(P.profit).concat([s.getRange('A5')]), roas = twoCols(P.roas).concat([s.getRange('B5'), s.getRange(`O10:O${tr}`)]);
+  const cps = s.getRange('J5'), cProfitR = s.getRange(`N10:N${tr}`), todo = s.getRange(`R10:R${tr}`);
   s.setConditionalFormatRules([
-    SpreadsheetApp.newConditionalFormatRule().whenNumberLessThan(0).setBackground(BAD_BG).setFontColor(BAD).setRanges([profitRow]).build(),
-    SpreadsheetApp.newConditionalFormatRule().whenNumberGreaterThan(0).setBackground(GOOD_BG).setFontColor(GOOD).setRanges([profitRow]).build(),
-    SpreadsheetApp.newConditionalFormatRule().whenNumberLessThan(1).setBackground(BAD_BG).setFontColor(BAD).setRanges([roasRow]).build(),
-    SpreadsheetApp.newConditionalFormatRule().whenNumberGreaterThanOrEqualTo(1.5).setBackground(GOOD_BG).setFontColor(GOOD).setRanges([roasRow]).build(),
-    SpreadsheetApp.newConditionalFormatRule().whenNumberBetween(1, 1.5).setBackground(MEH_BG).setRanges([roasRow]).build(),
-    SpreadsheetApp.newConditionalFormatRule().whenNumberLessThan(0).setFontColor(BAD).setRanges([campProfit]).build(),
-    SpreadsheetApp.newConditionalFormatRule().whenNumberGreaterThan(0).setFontColor(GOOD).setRanges([campProfit]).build(),
-    SpreadsheetApp.newConditionalFormatRule().whenNumberLessThan(1).setBackground(BAD_BG).setFontColor(BAD).setRanges([campRoas]).build(),
-    SpreadsheetApp.newConditionalFormatRule().whenNumberGreaterThanOrEqualTo(1.5).setBackground(GOOD_BG).setFontColor(GOOD).setRanges([campRoas]).build(),
-    SpreadsheetApp.newConditionalFormatRule().whenNumberBetween(1, 1.5).setBackground(MEH_BG).setRanges([campRoas]).build(),
+    rule().whenNumberLessThan(0).setBackground(BAD_BG).setFontColor(BAD).setRanges(profits).build(),
+    rule().whenNumberGreaterThan(0).setBackground(GOOD_BG).setFontColor(GOOD).setRanges(profits).build(),
+    rule().whenNumberLessThan(1).setBackground(BAD_BG).setFontColor(BAD).setRanges(roas).build(),
+    rule().whenNumberGreaterThanOrEqualTo(1.5).setBackground(GOOD_BG).setFontColor(GOOD).setRanges(roas).build(),
+    rule().whenNumberBetween(1, 1.5).setBackground(MEH_BG).setRanges(roas).build(),
+    rule().whenNumberLessThan(0).setFontColor(BAD).setRanges([cProfitR]).build(),
+    rule().whenNumberGreaterThan(0).setFontColor(GOOD).setRanges([cProfitR]).build(),
+    rule().whenFormulaSatisfied('=AND(ISNUMBER($J$5),$J$5<$M$5)').setBackground(GOOD_BG).setFontColor(GOOD).setRanges([cps]).build(),
+    rule().whenFormulaSatisfied('=AND(ISNUMBER($J$5),$J$5>=$M$5)').setBackground(BAD_BG).setFontColor(BAD).setRanges([cps]).build(),
+    rule().whenTextStartsWith('\u{1f7e2}').setBackground(GOOD_BG).setFontColor(GOOD).setRanges([todo]).build(),
+    rule().whenTextStartsWith('\u{1f534}').setBackground(BAD_BG).setFontColor(BAD).setRanges([todo]).build(),
+    rule().whenTextStartsWith('\u{1f7e1}').setBackground(MEH_BG).setRanges([todo]).build(),
+    rule().whenNumberGreaterThan(0).setFontColor(GOOD).setRanges(better).build(),
+    rule().whenNumberLessThan(0).setFontColor(BAD).setRanges(better).build(),
+    rule().whenNumberLessThan(0).setFontColor(GOOD).setRanges(worse).build(),
+    rule().whenNumberGreaterThan(0).setFontColor(BAD).setRanges(worse).build(),
   ]);
 
-  // what the numbers say, in plain words (D = last 7 days, E = last 30 days)
-  const C = `'${TAB.chart}'`;
-  const prev7 = `SUMIFS(${D}!F:F,${D}!A:A,">="&(TODAY()-14),${D}!A:A,"<="&(TODAY()-8))`;
-  const perSale = `IF(E11>0,E8/E11,PRICE*(1-FEE))`;
-  const best = `SORT(FILTER({${D}!A2:A,${D}!G2:G},${D}!A2:A>=E5,${D}!A2:A<=E6),2,FALSE)`;
-  const insights = [
-    `=IF(D7=0,"Type your ad spend in the \u2018Ad spend\u2019 tab to see profit and ROAS.",IF(D10>=1.5,"\u2705 Last 7 days made money: real ROAS "&TEXT(D10,"0.0")&"x, profit \u20b9"&TEXT(D9,"#,##0")&". Try raising the budget of the best ad set by about 20%.",IF(D10>=1,"\u{1f7e1} Last 7 days are near break-even: real ROAS "&TEXT(D10,"0.0")&"x. Test new hooks or creatives before spending more.","\u{1f534} Last 7 days lost \u20b9"&TEXT(-D9,"#,##0")&" (real ROAS "&TEXT(D10,"0.0")&"x). Pause the weakest ad, or fix the biggest leak below.")))`,
-    `="Break-even: one sale leaves you \u20b9"&TEXT(${perSale},"#,##0")&" after fees, so keep cost per purchase in Ads Manager under \u20b9"&TEXT(${perSale}/(1+GST),"#,##0")&" (\u20b9"&TEXT(${perSale},"#,##0")&" once GST is added)."`,
-    `=IF(D11=0,"No sales in the last 7 days yet.",IF(D15=0,"Type Meta\u2019s purchase count in \u2018Ad spend\u2019 (column C) to see how many real sales Meta misses.","Meta counted "&TEXT(D15,"0")&" of your "&TEXT(D11,"0")&" real sales in the last 7 days ("&TEXT(D16,"0%")&"). Judge ads by Real ROAS here, not Meta\u2019s ROAS."))`,
-    `="Revenue, last 7 days vs the 7 before: "&IF(${prev7}=0,"not enough history yet.",TEXT(D8/${prev7}-1,"+0%;-0%")&" (\u20b9"&TEXT(D8,"#,##0")&" vs \u20b9"&TEXT(${prev7},"#,##0")&").")`,
-    `=IFERROR("Best day in the last 30: "&TEXT(INDEX(${best},1,1),"ddd d mmm")&", profit \u20b9"&TEXT(INDEX(${best},1,2),"#,##0")&".","")`,
-    `="Funnel, last 7 days: "&TEXT(D17,"#,##0")&" visitors \u2192 "&TEXT(D19,"#,##0")&" made a gift \u2192 "&TEXT(D20,"#,##0")&" saw the price \u2192 "&TEXT(D21,"#,##0")&" tapped pay \u2192 "&TEXT(D11,"#,##0")&" paid."`,
-    `=IF(D17=0,"","Biggest leak: only "&TEXT(MIN(${C}!Q2:Q5),"0%")&" of "&INDEX(${C}!P2:P5,MATCH(MIN(${C}!Q2:Q5),${C}!Q2:Q5,0))&". Work on that step first.")`,
-    `=IF(E11=0,"","Last 30 days: "&TEXT(E14/E11,"0%")&" of sales came from a Meta ad click; birthday "&TEXT(${C}!N2/E11,"0%")&", sorry "&TEXT(${C}!N3/E11,"0%")&", other "&TEXT(${C}!N4/E11,"0%")&" of sales.")`,
-  ];
-  s.getRange('H4').setValue('What the numbers say').setFontWeight('bold').setFontColor(PINK).setFontSize(13);
-  insights.forEach((f, i) => {
-    const r = s.getRange(5 + i, 8, 1, 7);
-    r.merge().setWrap(true).setVerticalAlignment('top');
-    s.getRange(5 + i, 8).setFormula(f);
-    s.setRowHeight(5 + i, 40);
-  });
-  s.getRange('H5:N12').setBackground(SOFT).setFontColor(INK);
-
-  // by campaign, last 7 days: sales matched by gift type, revenue at the average revenue after fees per sale
-  s.getRange('H14').setValue('By campaign, last 7 days').setFontWeight('bold').setFontColor(PINK).setFontSize(13);
-  s.getRange('H15:N15').setValues([['Campaign', 'Ad spend', 'Sales', 'Revenue', 'Profit', 'Real ROAS', 'Cost per sale']]);
-  header_(s.getRange('H15:N15'));
-  const in7 = (col) => `SUMIFS(${D}!$${col}:$${col},${D}!$A:$A,">="&$D$5,${D}!$A:$A,"<="&$D$6)`;
-  CAMPAIGNS.forEach((c, i) => {
-    const r = 16 + i, spendCol = ['AA', 'AB', 'AC'][i];
-    s.getRange(r, 8, 1, 7).setFormulas([[`="${c.name}"`, `=${in7(spendCol)}`, `=${in7(c.sales)}`, `=J${r}*IF($D$11>0,$D$8/$D$11,PRICE*(1-FEE))`,
-      `=K${r}-I${r}`, `=IF(I${r}>0,K${r}/I${r},"\u2013")`, `=IF(AND(I${r}>0,J${r}>0),I${r}/J${r},"\u2013")`]]);
-    s.getRange(r, 9).setNumberFormat(MONEY); s.getRange(r, 10).setNumberFormat(INT); s.getRange(r, 11, 1, 2).setNumberFormat(MONEY);
-    s.getRange(r, 13).setNumberFormat(X); s.getRange(r, 14).setNumberFormat(MONEY);
-  });
-  s.getRange('H16:H18').setFontWeight('bold');
-  s.getRange('H19:N19').merge().setWrap(true);
-  s.getRange('H19').setValue('Ad spend is what you type per campaign in \u2018Ad spend\u2019 (E\u2013G), incl. GST. Sales are matched by gift: Sorry ad \u2192 sorry gifts, Birthday ad \u2192 birthday gifts, I love you ad \u2192 I love you and other gifts.').setFontColor('#8a6b78').setFontSize(9);
-  s.setRowHeight(19, 34);
   s.setColumnWidth(1, 190);
-  for (let c = 2; c <= 6; c++) s.setColumnWidth(c, 112);
-  s.setColumnWidth(7, 24);
-  for (let c = 8; c <= 14; c++) s.setColumnWidth(c, 92);
+  for (let c = 2; c <= 8; c++) s.setColumnWidth(c, 104);
+  s.setColumnWidth(9, 24);
+  s.setColumnWidth(10, 112);
+  for (let c = 11; c <= 16; c++) s.setColumnWidth(c, 88);
+  s.setColumnWidth(17, 120); s.setColumnWidth(18, 190);
 
-  // charts
+  // ---- charts
+  const R1 = P.free + 3;
+  s.getRange(`A${R1 - 1}`).setValue('Trends').setFontWeight('bold').setFontColor(PINK).setFontSize(13);
   const cd = ss.getSheetByName(TAB.chart);
   const chart = (type, ranges, row, col, title, options) => {
-    let b = s.newChart().setChartType(type).setPosition(row, col, 0, 0).setOption('title', title).setOption('width', 600).setOption('height', 320)
+    let b = s.newChart().setChartType(type).setPosition(row, col, 0, 0).setOption('title', title).setOption('width', 880).setOption('height', 330)
       .setOption('legend', { position: 'bottom' }).setOption('titleTextStyle', { color: INK, fontSize: 14, bold: true });
     ranges.forEach((r) => { b = b.addRange(cd.getRange(r)); });
     Object.keys(options || {}).forEach((k) => { b = b.setOption(k, options[k]); });
     s.insertChart(b.build());
   };
-  chart(Charts.ChartType.COLUMN, ['A1:A32', 'B1:C32'], 25, 1, 'Ad spend vs revenue, last 30 days', { colors: ['#b9a3ad', PINK], vAxis: { format: '\u20b9#,##0' } });
-  chart(Charts.ChartType.LINE, ['A1:A32', 'E1:E32', 'H1:H32'], 25, 8, 'Real ROAS by day (above the dashed line = profit)', { colors: [PINK, '#8a6b78'], series: { 1: { lineDashStyle: [6, 4] } }, interpolateNulls: false });
-  chart(Charts.ChartType.COLUMN, ['A1:A32', 'F1:G32'], 42, 1, 'Sales by day: from an ad click vs everything else', { isStacked: true, colors: [PINK, '#f3b6c8'] });
-  chart(Charts.ChartType.BAR, ['J1:K6'], 42, 8, 'Funnel, last 7 days', { colors: [PINK], legend: { position: 'none' } });
-  chart(Charts.ChartType.PIE, ['M1:N4'], 59, 1, 'Sales by gift, last 30 days', { colors: [PINK, '#a855f7', '#f3b6c8'], pieHole: 0.45 });
-  chart(Charts.ChartType.COLUMN, ['A1:A32', 'D1:D32'], 59, 8, 'Profit by day, last 30 days', { colors: [GOOD], vAxis: { format: '\u20b9#,##0' } });
+  const money = { format: '\u20b9#,##0' }, step = 18;
+  chart(Charts.ChartType.COLUMN, ['A1:A32', 'B1:C32'], R1, 1, 'Ad spend vs revenue after fees, last 30 days', { colors: ['#b9a3ad', PINK], vAxis: money });
+  chart(Charts.ChartType.COLUMN, ['S1:S15', 'T1:V15'], R1, 10, 'Profit by campaign per day, last 14 days', { colors: CAMPAIGNS.map((c) => c.color), vAxis: money });
+  chart(Charts.ChartType.LINE, ['A1:A32', 'E1:E32', 'H1:H32'], R1 + step, 1, 'Real ROAS by day (above the dashed line = profit)', { colors: [PINK, MUTED], series: { 1: { lineDashStyle: [6, 4] } }, interpolateNulls: false });
+  chart(Charts.ChartType.COLUMN, ['A1:A32', 'D1:D32'], R1 + step, 10, 'Profit by day, last 30 days', { colors: [GOOD], vAxis: money });
+  chart(Charts.ChartType.COLUMN, ['A1:A32', 'F1:G32'], R1 + 2 * step, 1, 'Sales by day: from an ad click vs everything else', { isStacked: true, colors: [PINK, '#f3b6c8'] });
+  chart(Charts.ChartType.BAR, ['J1:K6'], R1 + 2 * step, 10, 'Funnel, last 7 days', { colors: [PINK], legend: { position: 'none' } });
+  chart(Charts.ChartType.PIE, ['M1:N4'], R1 + 3 * step, 1, 'Sales by gift, last 30 days', { colors: [CAMPAIGNS[1].color, CAMPAIGNS[0].color, PINK], pieHole: 0.45 });
+  chart(Charts.ChartType.COLUMN, ['Y1:Y8', 'AA1:AA8'], R1 + 3 * step, 10, 'Average profit by weekday, last 8 weeks', { colors: [GOOD], vAxis: money, legend: { position: 'none' } });
 }
 
 /* ------------------------------------------------ checkout and maker steps */

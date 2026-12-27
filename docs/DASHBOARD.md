@@ -33,8 +33,10 @@ Kholona → **Set up the dashboard**. Typed ad spend and settings are kept.
 ## Fill ad spend automatically (recommended, 5 minutes once)
 
 The Sheet can pull spend from Meta every hour, so you type nothing. It fills the last 14 days of **Ad spend**: the
-total (B), Meta's purchase count (C) and each campaign (E–G). A campaign fills a column when its name has the word
-**sorry**, **birthday** (or January) or **love**. Anything else still counts in the total, and the status line names it.
+total (B), Meta's purchase count (C) and each campaign (E–G). A campaign fills a column when its name contains one of
+the words in **Settings rows 14–16** (defaults: sorry, apolog · birthday, bday, hbd, hpd, january · love, ily, valentine,
+propose; any case, comma-separated, the top row wins). Anything else still counts in the total; the status line and the
+Dashboard name it, so add a word from its name and refresh.
 
 1. You need a Meta app in your business. If you have none: developers.facebook.com → My apps → Create app → Other →
    Business → connect it to your business portfolio.
@@ -56,7 +58,16 @@ A blank spend cell means "no spend entered" and is cleared in Supabase too: the 
 
 ## What you see
 
-**Dashboard:** Today so far · Yesterday · Last 7 days · Last 30 days · This month, for ad spend incl. GST, revenue after
+**Dashboard**, top to bottom:
+
+- **Tiles, last 7 days:** profit, real ROAS, sales a day, month-end profit forecast (this month so far plus the remaining
+  days at the last 7 days' pace), cost per sale against the break-even cost per sale, visitor → sale. Each with the change
+  against the 7 days before.
+- **By campaign, last 7 days:** spend, sales, revenue, profit, real ROAS, cost per sale, a 14-day profit sparkline and
+  **What to do**: 🟢 scale +20% (ROAS ≥ 1.5x), 🟡 hold and test creatives (1.0–1.5x), 🔴 cut or pause (below 1.0x, or 2×
+  break-even spent with no sale), ⚪ too early (under 3 sales and under 3× break-even spent: ROAS on 1–2 sales is luck).
+- **The period table:** Today so far · Yesterday · Last 7 days · The 7 before · 7 days vs before (green = better,
+  red = worse; cost per sale going up is red) · Last 30 days · This month, for ad spend incl. GST, revenue after
 fees, profit, real ROAS, sales, cost per sale, revenue per sale, sales from ad clicks, Meta's count and how much of the
 real sales it saw, visitors, visitor → sale, gifts made, saw the price, tapped pay, free-code unlocks. Then, in plain words:
 
@@ -92,7 +103,9 @@ save, reload the Sheet, then Kholona → Refresh now.
 |---|---|
 | Ad spend incl. GST | typed spend × (1 + GST). Meta bills 18% GST on top; set GST to 0% in Settings if you claim it back. |
 | Revenue after fees | what buyers paid × (1 − Razorpay fee), only for days on or after **Razorpay fee starts on** (Settings, default 28 Dec 2026; earlier sales had no fee). The fee defaults to 2.36% (2% + 18% GST). |
-| By campaign (Dashboard) | last 7 days per campaign: spend typed in E–G (incl. GST), sales matched by gift (Sorry ad → sorry gifts, Birthday ad → birthday gifts, I love you ad → I love you and other gifts), revenue at the average revenue after fees per sale, profit, real ROAS, cost per sale. |
+| By campaign (Dashboard) | last 7 days per campaign: spend from E–G (incl. GST), sales matched by gift (Sorry ad → sorry gifts, Birthday ad → birthday gifts, I love you ad → I love you and other gifts), revenue = those sales × that day's revenue after fees per sale (Daily AD–AF), profit (Daily AG–AI), real ROAS, cost per sale. A gift's organic sales count for its campaign. |
+| Break-even cost per sale | revenue per sale (last 30 days) × (1 − Razorpay fee): the most a sale may cost in ads incl. GST. Ads Manager's cost per purchase must stay under that ÷ (1 + GST). |
+| Weekday averages | profit and sales per weekday over the last 8 full weeks (Chart data Y–AA). |
 | Profit | revenue after fees − ad spend incl. GST. Creator payouts are not taken off (see /admin/referrals). |
 | Real ROAS | revenue after fees ÷ ad spend incl. GST. Above 1.0x is profit. |
 | Sales | paid orders by the India date they were paid. Free-code unlocks are counted separately, never as sales. |
