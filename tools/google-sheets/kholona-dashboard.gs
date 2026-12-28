@@ -895,11 +895,12 @@ function writeCheckout_(sheet, rows, failures) {
   ]);
 }
 
-const STEP_ORDER = ['opened', 'name', 'words', 'words:ready_made', 'photo', 'voice', 'music', 'w_names', 'w_families', 'w_date', 'w_venue', 'w_function', 'w_words', 'w_music', 'w_song', 'pressed_create', 'created'];
+const STEP_ORDER = ['opened', 'name', 'words', 'words:ready_made', 'photo', 'voice', 'music', 'w_names', 'w_families', 'w_date', 'w_venue', 'w_function', 'w_words', 'w_music', 'w_song', 'l_photo', 'l_name', 'l_note', 'l_words', 'pressed_create', 'created'];
 const STEP_NAME = {
   opened: 'Opened the maker', name: 'Typed a name', words: 'Wrote or changed words', 'words:ready_made': 'Picked ready-made words', photo: 'Added a photo',
   voice: 'Added a voice note', music: 'Added music', w_names: 'Wedding: the couple', w_families: 'Wedding: family names', w_date: 'Wedding: the date',
   w_venue: 'Wedding: venue or time', w_function: 'Wedding: functions', w_words: 'Wedding: the words', w_music: 'Wedding: music', w_song: 'Wedding: uploaded a song',
+  l_photo: 'I love you: added a photo', l_name: 'I love you: typed a name', l_note: 'I love you: picked or wrote a note', l_words: 'I love you: wrote words',
   pressed_create: 'Pressed Create', created: 'Created (reached the price)',
 };
 
