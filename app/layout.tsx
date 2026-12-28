@@ -40,6 +40,9 @@ export const viewport: Viewport = {
 };
 
 /** A dark first paint for recipient links, so a gift never flashes the bright landing page. */
+// Ad links like /#make=birthday?utm_source=facebook&fbclid=... (Meta appends its parameters after the #) would skip
+// the maker and lose the ad click, because only the query is read. Move anything after #make=<gift> into the query first.
+const MAKE_LINK_FIX = `(()=>{const m=/^#make=([a-z]+)\\/?(?:[?&](.*))?$/i.exec(location.hash);if(!m)return;const q=new URLSearchParams(location.search);new URLSearchParams(m[2]||'').forEach((v,k)=>{if(!q.has(k))q.set(k,v);});const s=q.toString(),h='#make='+m[1].toLowerCase();if(h!==location.hash)history.replaceState(null,'',location.pathname+(s?'?'+s:'')+h);})();`;
 const FIRST_PAINT = `(()=>{if(location.hash.startsWith('#gift=')||/^\\/g\\/[a-f0-9]{24}/.test(location.pathname)||document.documentElement.hasAttribute('data-embedded-gift'))document.documentElement.classList.add('gift-loading');})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -47,7 +50,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     // The gift engine toggles classes on <html>/<body> after hydration.
     <html lang="en-IN" suppressHydrationWarning>
       <head>
-        <script id="luv4u-firstpaint" dangerouslySetInnerHTML={{ __html: FIRST_PAINT }} />
+        <script id="luv4u-firstpaint" dangerouslySetInnerHTML={{ __html: MAKE_LINK_FIX + FIRST_PAINT }} />
       </head>
       <body suppressHydrationWarning>{children}</body>
     </html>
