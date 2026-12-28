@@ -176,6 +176,11 @@ try {
   assert.equal(await page.locator('.seo-content').isVisible(), true, 'seo content visible on landing');
   assert.equal(await page.title(), 'Miss You Website — Send a Paper Hug | Kholona', 'server title kept by the engine');
 
+  // 1b. An ad link with Meta's parameters after the # still opens the maker and keeps the ad click
+  await page.goto(APP + '/#make=Birthday?utm_source=facebook&fbclid=IwAR0adclick123', { waitUntil: 'load' }); await page.waitForSelector('#recipientName');
+  assert.equal(await page.evaluate(() => location.hash), '#make=birthday', 'the maker link is cleaned up');
+  assert.match(await page.evaluate(() => location.search), /utm_source=facebook.*fbclid=IwAR0adclick123/, 'the ad parameters moved into the query');
+
   // 2. Create a gift with a photo (uploads go to Storage, then a small JSON publish)
   await page.goto(APP + '/#make=love', { waitUntil: 'load' }); await page.waitForTimeout(1000);
   assert.equal(await page.locator('.seo-content').isVisible(), false, 'seo content hidden inside the creator');
