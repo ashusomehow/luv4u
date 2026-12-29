@@ -92,8 +92,13 @@ function fetchMeta_(act, token, since, until) {
     let body = {};
     try { body = JSON.parse(res.getContentText()); } catch (e) { /* not JSON */ }
     if (res.getResponseCode() !== 200) {
-      const msg = (body.error && body.error.message) || ('HTTP ' + res.getResponseCode());
-      return { error: 'Meta refused: ' + msg.slice(0, 160) + ' Check the token (ads_read) and the ad account ID.' };
+      const er = body.error || {}, msg = er.message || ('HTTP ' + res.getResponseCode()), code = Number(er.code) || 0;
+      const fix = /api access blocked/i.test(msg) ? 'Meta has blocked the Meta app behind this token: open developers.facebook.com, your app, and clear its alert (or make a new app), then Kholona > Connect Meta Ads... with a new token.'
+        : code === 190 ? 'The token expired or was revoked: make a new system user token (ads_read, never expires) and paste it in Kholona > Connect Meta Ads...'
+        : code === 100 || code === 803 ? 'The ad account ID looks wrong: use the number after act_ in Ads Manager.'
+        : [4, 17, 32, 613, 80000].indexOf(code) >= 0 ? 'Meta rate limit: it fills in again on the next hourly refresh.'
+        : 'Check the token (ads_read) and the ad account ID.';
+      return { error: 'Meta refused (' + (code || res.getResponseCode()) + (er.error_subcode ? '/' + er.error_subcode : '') + '): ' + msg.slice(0, 120) + ' ' + fix };
     }
     (body.data || []).forEach((r) => {
       const d = days[r.date_start] || (days[r.date_start] = { total: 0, meta: 0, parts: CAMPAIGNS.map(() => 0) });

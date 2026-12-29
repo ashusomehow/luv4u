@@ -49,6 +49,12 @@ Dashboard name it, so add a word from its name and refresh.
 The token is kept in the script's private settings, not in any cell. To stop, run Connect Meta Ads… again and leave
 the token blank. Days come in the ad account's time zone (set it to Asia/Kolkata in Ads Manager settings so days line up).
 
+If the status line says **Meta refused (200): API access blocked**, Meta has restricted the app behind the token (a
+new token from the same app gets the same answer). developers.facebook.com → My apps → your app: clear the alert it
+shows (verify the business or the app, or accept the terms it asks for). If it can't be cleared, create a new app
+(step 1), add it to the system user (Assign assets → Apps), generate a token from the new app (step 4) and paste it
+in (step 5). Until then, type yesterday's spend in E–G as below.
+
 ## Every morning without Meta connected (1 minute)
 
 Ads Manager → yesterday → "Amount spent" for each campaign → type them in **Ad spend** next to yesterday's date, in the
