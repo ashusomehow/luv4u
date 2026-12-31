@@ -149,6 +149,20 @@ const OCCASIONS = {
   detailTitle:'Functions & families',share:'our wedding invite',cta:'Make our wedding invite',
   seo:'Create a digital wedding invitation: a wax-sealed envelope from your families, story pages for Haldi, Mehendi, Sangeet and the wedding with Google Maps and calendar, Hindi wedding music, and a personal link for every guest.'
  },
+ newyear: {
+  slug:'new-year',label:'You’re my new year',short:'New Year',symbol:'✦',art:'ribbon',vibe:'Elegant',group:'celebrate',
+  description:'A gold-and-midnight card: the year flips over, “You’re my 2027.”, twelve months of promises, gold fireworks and a story card to post.',
+  whisper:'For the person who is your whole next year.',
+  title:'Who is your<br><em>new year?</em>',intro:'Just their name. Twelve promises are already written in; change any.',
+  greeting:'Happy New Year,',eyebrow:'A new year, with you',portrait:'YOU’RE MY NEW YEAR',
+  opening:'Someone made<br>your <em>new year.</em>',welcome:'Twelve months, and every one of them is yours.',
+  path:['A sealed card, with a countdown to midnight','The year flips over: “You’re my 2027.”','Twelve months, twelve promises','Gold fireworks, your note and a story card'],
+  fallback:'Every new year, people make a list. Mine has one name on it. Happy New Year. ✦',
+  finish:'Here’s to us, all year long.',
+  finalTitle:'Happy New Year.<br><em>You’re my year.</em>',noteLabel:'A New Year note',extras:'The flip, twelve promises, gold fireworks, your note and a story card are already included.',
+  detailTitle:'Promises & photo',share:'your New Year card',cta:'Make their New Year card',
+  seo:'Make a “You’re my 2027” New Year card: the year flips over, twelve months of promises, gold fireworks and a story card for Instagram.'
+ },
  iloveyou: {
   slug:'i-love-you',label:'I love you portrait',short:'I love you',symbol:'♥',art:'hearts',vibe:'Romantic',group:'love',
   description:'Their photo, written only with “I love you” in 11 Indian languages. They watch the words become their face, then paint its colours back with a finger.',
@@ -660,6 +674,7 @@ function sanitizeGift(d,needName=true){const x=sanitizeGiftV1(d,needName);x.vers
   x.blessing=Object.hasOwn(W_BLESSINGS,d.blessing)?d.blessing:'shubh';x.groomFirst=d.groomFirst===true;
   x.fun='none';x.vibe='Elegant';
  }
+ if(x.occasion==='newyear'){x.promises=(Array.isArray(d.promises)?d.promises:[]).slice(0,12).map(v=>cleanText(v,90));x.fun='none';}
  if(x.occasion==='iloveyou'){x.words=(Array.isArray(d.words)?d.words:[]).filter(k=>typeof k==='string'&&Object.hasOwn(LOVE_WORDS,k)).slice(0,16);x.petName=cleanText(d.petName,20).trim();x.fun='none';}
  if(x.occasion!=='birthday')x.branch=false;
  return x;}
@@ -700,7 +715,7 @@ async function openCreator(key='birthday'){
 const STEP_COUNT=1;
 let noteOpenedOnce=false;
 /* Saving is free and the next screen is the preview, so the button says that. */
-const createLabel=()=>editing?.mode==='hosted'?(wedOn()?'Save invite changes ':'Save gift changes ')+icon('heart'):wedOn()?'Create our invite '+icon('arrow'):loveOn()?'Create their portrait '+icon('arrow'):paymentsRequired?'Create & preview '+icon('arrow'):'Create My Gift '+icon('spark');
+const createLabel=()=>editing?.mode==='hosted'?(wedOn()?'Save invite changes ':'Save gift changes ')+icon('heart'):wedOn()?'Create our invite '+icon('arrow'):loveOn()?'Create their portrait '+icon('arrow'):nyOn()?'Create their card '+icon('arrow'):paymentsRequired?'Create & preview '+icon('arrow'):'Create My Gift '+icon('spark');
 const moodLines={Romantic:'Rose & candlelight',Cute:'Soft pink',Funny:'Warm amber',Emotional:'Quiet dusk',Crazy:'Bold terracotta',Elegant:'Muted gold'};
 const moodLine=()=>occasionKey(draft)==='birthday'?THEMES[draft.vibe].line:moodLines[draft.vibe]||'';
 function setStep(step,focus=true){
@@ -720,7 +735,7 @@ function setStep(step,focus=true){
  else{const target=step===1?$('#touchesEditor'):$('#moreOptions');target?.scrollIntoView({behavior:reducedMotion?'auto':'smooth',block:'start'});}
 }
 /* "Next" no longer exists: the only way forward is to create the gift. */
-function advanceWizard(){if(wedOn()||loveOn()){if(wedOn()?weddingReady():loveReady()){stopPreviewAudio();publishGift();}return;}if(!draft.name.trim()){setStep(0,true);validateForm();return;}stopPreviewAudio();publishGift();}
+function advanceWizard(){if(wedOn()||loveOn()||nyOn()){if(wedOn()?weddingReady():loveOn()?loveReady():nyReady()){stopPreviewAudio();publishGift();}return;}if(!draft.name.trim()){setStep(0,true);validateForm();return;}stopPreviewAudio();publishGift();}
 let statusTimer=0;
 /* ---- Smart default: a ready-made note, written for this person, that you can see, shuffle and edit. ----
    It follows the name and the mood until the sender writes their own words. */
@@ -751,7 +766,7 @@ function prefillSender(){
 }
 /* Photos and a voice note change how a gift feels more than anything else. They sit open on the page, and when neither is added a short,
    skippable card says so right above the button: leaving them out is a visible choice, not a missed step. */
-function renderMediaNudge(){const n=$('#dockNudge');if(!n)return;n.hidden=wedOn()||loveOn()||!(draft.name.trim()&&!draft.photos.length&&!draft.voice);}
+function renderMediaNudge(){const n=$('#dockNudge');if(!n)return;n.hidden=wedOn()||loveOn()||nyOn()||!(draft.name.trim()&&!draft.photos.length&&!draft.voice);}
 /* A plain status on each of the three "make it yours" sections, so nothing is hidden behind a fold without saying so. */
 function renderMediaStatus(){
  const ta=$('#personalMessage'),own=ta&&ta.value.trim()&&ta.value!==getTemplateState(ta).owned;
@@ -774,7 +789,7 @@ function skipTouches(){stopPreviewAudio();}
 /* Compact live card on the words & photos step; phones only (desktop has the side preview). Kept off step 1 so the name field never jumps while typing. */
 function updateMiniPreview(){const box=$('#miniPreview');if(box)box.hidden=true;/* the note and the dock already show it, and a card here would shift the name field */}
 
-function validateForm(){if(wedOn())return weddingReady();if(loveOn())return loveReady();if(!draft.name.trim())setStep(0,false);for(const id of ['voiceUrl','musicUrl','finalUrl']){const input=$('#'+id);if(input.value.trim()&&!safeWebURL(input.value)){setStep(1,false);}}return validateFormV1();}
+function validateForm(){if(wedOn())return weddingReady();if(loveOn())return loveReady();if(nyOn())return nyReady();if(!draft.name.trim())setStep(0,false);for(const id of ['voiceUrl','musicUrl','finalUrl']){const input=$('#'+id);if(input.value.trim()&&!safeWebURL(input.value)){setStep(1,false);}}return validateFormV1();}
 function updatePreview(){updatePreviewV1();if(!$('#createGiftBtn'))return;$('#createGiftBtn').classList.toggle('is-ready',!!draft.name.trim());$('#vibePreviewLine').textContent=moodLine();$('#editorRoom').dataset.vibe=draft.vibe;$('#editorRoom').style.filter=draft.vibe==='Elegant'?'saturate(.55)':draft.vibe==='Crazy'?'saturate(1.15)':'';$('#quizFields').hidden=draft.fun!=='quiz';updateMiniPreview();updateOccasionUI();renderMediaNudge();if($('#dockPreview'))$('#dockPreview').hidden=!draft.name.trim();}
 function populateForm(){populateFormV1();if(!$('#musicVolume'))return;$('#musicVolume').value=Math.round((draft.volume??.24)*100);$('#volumeReadout').textContent=Math.round((draft.volume??.24)*100)+'%';$('#replyPhone').value=draft.replyPhone||'';$('#branchToggle').checked=draft.branch===true;$('#motionToggle').checked=draft.motion!==false;$('#sharePreviewToggle').checked=draft.sharePreview!==false;$('#quizQuestion').value=draft.quizQuestion||'';$('#quizAnswer').value=draft.quizAnswer||'';for(let i=0;i<2;i++)$('#quizDecoy'+i).value=draft.quizOptions?.[i]||'';updateOccasionUI();renderOccasionDetails(true);installMessageTemplates();adoptOwnedNote();prefillSender();refreshMessageTemplates();updateDelivery();}
 function updateDelivery(){if(!$('#deliverySelect'))return;$('#deliverySelect').closest('.quiet-field').hidden=paymentsRequired;$('#hostedOption').disabled=!backendReady;$('#deliverySelect').value=editing?.mode==='hosted'?'hosted':delivery;$('#deliverySelect').disabled=editing?.mode==='hosted';$('#expiryField').hidden=(editing?.mode==='hosted'?'hosted':delivery)!=='hosted'||paymentsRequired;$('#scheduleField').hidden=(editing?.mode==='hosted'?'hosted':delivery)!=='hosted';$('#deliveryStatus').hidden=backendReady;$('#deliveryStatus').classList.toggle('offline',!backendReady);$('#deliveryStatus').textContent=backendReady?'':'Short links are not available right now, so your gift will be a file or a long link you can send.';$('#backendPublishNote').textContent=delivery==='hosted'?'Photos and audio are uploaded when you create your gift. Anyone with the link can open it.':'Large media gifts are shared as a downloadable HTML file. Short, text-only gifts can travel in a link.';}
@@ -874,6 +889,7 @@ function buildScenes(g){
  else if(kind==='apology')list=['opening','welcome','meter','message','coupons',...core.filter(t=>t!=='message')];
  else if(kind==='wedding')list=['opening','invite'];
  else if(kind==='iloveyou')list=['opening','portrait'];
+  else if(kind==='newyear')list=['opening','nyflip','nyyear'];
  else {const interaction={love:'hearts',anniversary:'storybook',thanks:'bouquet',congratulations:'ribbon',missyou:'distance'}[kind];list=['opening',...(interaction?[interaction]:[]),...core];}
  if(g.voice)list.push('voice');if(g.fun!=='none')list.push('fun');
  if(kind==='missyou'&&g.reunionMessage?.trim())list.push('reunion');
@@ -884,7 +900,7 @@ function buildScenes(g){
 }
 function seeded(seed){let h=2166136261;for(const c of seed)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
 function roomDetails(){const t={...THEMES[gift.vibe],motifs:gift.occasion==='birthday'?THEMES[gift.vibe].motifs:gift.occasion==='apology'?['♡','💗','✿','🥺']:gift.occasion==='missyou'?['☾','✧','·']:gift.occasion==='thanks'?['✿','❦','·']:gift.occasion==='congratulations'?['✧','✦','·']:['♡','✧','❦']},rand=seeded(gift.id+gift.name+gift.vibe+gift.occasion),count=gift.vibe==='Elegant'?9:gift.vibe==='Crazy'?23:15;return `<div class="vibe-room-doodles" aria-hidden="true">${Array.from({length:count},(_,i)=>{const x=i%2?78+rand()*18:4+rand()*18;return `<span class="room-motif" style="--x:${x.toFixed(2)}%;--y:${(20+rand()*69).toFixed(2)}%;--size:${(11+rand()*18).toFixed(1)}px;--rotation:${(-25+rand()*50).toFixed(1)}deg;--delay:${(-rand()*9).toFixed(2)}s">${t.motifs[i%t.motifs.length]}</span>`;}).join('')}<i class="room-ribbon"></i><i class="room-ribbon right"></i></div>`;}
-function startExperience(data,options={}){if($('.skip-link'))$('.skip-link').hidden=true;stopPreviewAudio();lightStage=0;tiltEnabled=true;startExperienceV1(data,options);/* the preview frame has no gifts list */const mine=$('#myGiftsView');if(mine)mine.hidden=true;$('#experience').dataset.palette=OCCASIONS[gift.occasion]?.vibe===gift.vibe?'occasion':'look';$('#experience').classList.toggle('motion-off',!gift.motion);$('#experience').insertAdjacentHTML('afterbegin',roomDetails());if(isPreview&&previewReturn==='home')$('[data-story=exit-preview]').textContent='Back to the little gifts';if(!reducedMotion&&gift.motion)enableTilt(true);/* the tilt toggle was an unlabelled control nobody needed: the room still tilts, there is just nothing to explain */if(!options.skipSeal&&gift.occasion!=='wedding'&&gift.occasion!=='iloveyou')mountSeal();if(!options.preview&&gift.server&&/^\/g\/[a-f0-9]{24}/.test(location.pathname))countOpening();}
+function startExperience(data,options={}){if($('.skip-link'))$('.skip-link').hidden=true;stopPreviewAudio();lightStage=0;tiltEnabled=true;startExperienceV1(data,options);/* the preview frame has no gifts list */const mine=$('#myGiftsView');if(mine)mine.hidden=true;$('#experience').dataset.palette=OCCASIONS[gift.occasion]?.vibe===gift.vibe?'occasion':'look';$('#experience').classList.toggle('motion-off',!gift.motion);$('#experience').insertAdjacentHTML('afterbegin',roomDetails());if(isPreview&&previewReturn==='home')$('[data-story=exit-preview]').textContent='Back to the little gifts';if(!reducedMotion&&gift.motion)enableTilt(true);/* the tilt toggle was an unlabelled control nobody needed: the room still tilts, there is just nothing to explain */if(!options.skipSeal&&!['wedding','iloveyou','newyear'].includes(gift.occasion))mountSeal();if(!options.preview&&gift.server&&/^\/g\/[a-f0-9]{24}/.test(location.pathname))countOpening();}
 /* The ritual before the first scene: a sealed envelope, opened by pressing and holding the wax seal. */
 /* Anyone holding a gift link can report it without opening it (the report page takes the link). Only for real, hosted gifts. */
 function reportLink(){return gift?.server&&!isPreview&&/^[a-f0-9]{24}$/.test(gift.id||'')?`<a class="report-link" href="/report?gift=${gift.id}">Didn’t expect this? Report it</a>`:'';}
@@ -913,7 +929,7 @@ function mountSeal(){
  $('#sealSkip').onclick=open;
  btn.focus({preventScroll:true});
 }
-function cleanupExperience(){clearAuto();clearInterval(storyAuto);cascading=false;clearInterval(reelTimer);clearTimeout(finaleTimer);stopTilt();tiltEnabled=true;removeLovePlayer();cleanupExperienceV1();}
+function cleanupExperience(){clearAuto();clearInterval(storyAuto);cascading=false;clearInterval(reelTimer);clearTimeout(finaleTimer);stopTilt();tiltEnabled=true;removeLovePlayer();nyClear();cleanupExperienceV1();}
 function previewGift(){stopPreviewAudio();previewGiftV1();}
 function renderScene(){renderSceneCore();updateUnlockTray();embedNudge();}
 function renderSceneCore(){
@@ -921,6 +937,7 @@ function renderSceneCore(){
  if(occasionKey(gift)==='birthday')partyNight(type==='hbd');
  if(gift.occasion==='wedding'&&type!=='invite'&&type!=='celebration')removeWeddingPlayer();
  if(gift.occasion==='iloveyou'&&type!=='portrait'&&type!=='celebration')removeLovePlayer();
+  if(gift.occasion==='newyear')nyClear();
  if(renderOccasionScene(type))return;
  if(type==='choice'){const s=$('#storyScene');s.className='story-scene choice-scene';const memoryFirst=gift.vibe==='Emotional'&&gift.memories.length; s.innerHTML=`${sceneTitle('Follow your<br><em>little curiosity.</em>','This bit is up to you')}<p class="story-description">Two little things, both yours.<br>Which one are we opening first?</p><div class="branch-choices"><button class="branch-choice" data-v2="choose-path" data-path="wrapped"><span>✦</span>Your Birthday Wrapped<small>For the happily curious</small></button><button class="branch-choice" data-v2="choose-path" data-path="${memoryFirst?'memories':'message'}"><span>${memoryFirst?'☁':'♡'}</span>${memoryFirst?'A memory of us':'The words inside'}<small>For the sentimental heart</small></button></div><p class="story-footnote">No wrong turns. You won’t miss a thing.</p>`;$('#storyScroll').scrollTop=0;$('#storyProgress').innerHTML='';$('#storyAnnouncement').textContent='Choose what to open first. Both are waiting for you.';$('h1',s)?.focus({preventScroll:true});return;}
  renderSceneV1();const s=$('#storyScene');
@@ -956,6 +973,7 @@ async function lightUp(quick=false){
  if(transitionBusy||scenes[sceneIndex]!=='opening')return;
  if(gift.occasion==='wedding')return openWeddingEnvelope(quick===true);
  if(gift.occasion==='iloveyou')return openLovePortrait(quick===true);
+  if(gift.occasion==='newyear')return openNY(quick===true);
  const token=experienceToken,exp=$('#experience');transitionBusy=true;ensureAudio();enableTilt(true);
  const trigger=$('#lightTrigger');if(trigger)trigger.disabled=true;
  const birthday=occasionKey(gift)==='birthday';
@@ -1199,7 +1217,7 @@ const track=(name,props,giftType)=>{try{if(window.kholonaTrack)window.kholonaTra
    show where people stop between opening the maker and creating. Only a step name and a short reason, never typed text. */
 const makerSteps=new Set();
 function makerStep(step,label=''){const kind=occasionKey(draft),k=kind+'|'+step+'|'+label;if(makerSteps.has(k))return;makerSteps.add(k);track('creator_step',label?{step,label}:{step},kind);}
-function blockReason(){if(loveOn())return !String(draft.name||'').trim()?'name':!draft.photos?.length?'photo':'other';if(wedOn()){const d=draft;return !String(d.name||'').trim()?'first_name':!String(d.partner||'').trim()?'second_name':!validStoryDateAny(d.weddingDate)?'date':wbSong.busy?'song_uploading':'other';}return !draft.name.trim()?'name':photoBusy?'photos_busy':mediaRecorder?'recording':'link';}
+function blockReason(){if(nyOn())return !String(draft.name||'').trim()?'name':'other';if(loveOn())return !String(draft.name||'').trim()?'name':!draft.photos?.length?'photo':'other';if(wedOn()){const d=draft;return !String(d.name||'').trim()?'first_name':!String(d.partner||'').trim()?'second_name':!validStoryDateAny(d.weddingDate)?'date':wbSong.busy?'song_uploading':'other';}return !draft.name.trim()?'name':photoBusy?'photos_busy':mediaRecorder?'recording':'link';}
 const inAppBrowser=/FBAN|FBAV|FB_IAB|Instagram|;\s*wv\)/i.test(navigator.userAgent||'');
 const isAndroid=/Android/i.test(navigator.userAgent||''),isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent||'');
 const realBrowserName=isIOS?'Safari':'Chrome';
@@ -1651,7 +1669,7 @@ async function arriveFromElsewhere(){
  }
  return false;
 }
-async function routeV2(){if(await arriveFromElsewhere())return true;const occasionRoute=/^#occasion=(birthday|proposal|love|apology|anniversary|thanks|congratulations|missyou|wedding|iloveyou)$/.exec(location.hash);if(occasionRoute){applyCampaign(occasionRoute[1]);return true;}
+async function routeV2(){if(await arriveFromElsewhere())return true;const occasionRoute=/^#occasion=(birthday|proposal|love|apology|anniversary|thanks|congratulations|missyou|wedding|iloveyou|newyear)$/.exec(location.hash);if(occasionRoute){applyCampaign(occasionRoute[1]);return true;}
  const demo=/^#demo=([a-z]+)$/.exec(location.hash);if(demo&&Object.hasOwn(OCCASIONS,demo[1])){previewOccasion(demo[1]);return true;}
  const make=/^#make=([a-z]+)$/.exec(location.hash);if(make&&Object.hasOwn(OCCASIONS,make[1])){await openCreator(make[1]);return true;}
  if(location.hash.startsWith('#make=')){browseGifts();toast('Choose one of the little gifts below.');return true;}
@@ -1820,7 +1838,7 @@ function hasCustomMessage(input,option){return templateValues(input,option).some
  });}
 function pickMessageTemplate(input,index){
  const state=getTemplateState(input),option=state.options[index];if(!option)return;
- if(!wedOn()&&!loveOn())makerStep('words','ready_made');
+ if(!wedOn()&&!loveOn()&&!nyOn())makerStep('words','ready_made');
  if(selectedTemplate(input,option))return;
  if(hasCustomMessage(input,option)){state.pending={option,index};syncMessageTemplates(input);const box=document.getElementById('templates-'+input.id);$('[data-template-confirm]',box).focus({preventScroll:true});$('.template-confirm',box).scrollIntoView({behavior:reducedMotion?'auto':'smooth',block:'nearest'});return;}
  applyMessageTemplate(input,option,index);
@@ -1880,7 +1898,7 @@ document.addEventListener('click',event=>{
 $('#giftForm').addEventListener('submit',event=>{event.preventDefault();publishGift();});
 $('#giftForm').addEventListener('input',event=>{
  const el=event.target,map={recipientName:'name',personalMessage:'message',senderName:'sender',funMessage:'funMessage',finalMessage:'finalMessage',finalUrl:'finalUrl'};
- if(!wedOn()&&!loveOn()&&el.value&&String(el.value).trim()){if(el.id==='recipientName')makerStep('name');else if(el.matches('textarea,input[type=text],input:not([type])')&&!el.closest('#weddingBuilder'))makerStep('words');}
+ if(!wedOn()&&!loveOn()&&!nyOn()&&el.value&&String(el.value).trim()){if(el.id==='recipientName')makerStep('name');else if(el.matches('textarea,input[type=text],input:not([type])')&&!el.closest('#weddingBuilder'))makerStep('words');}
  if(map[el.id])draft[map[el.id]]=el.value;
  if(el.id==='recipientName'&&draft.name.trim()){$('#nameError').hidden=true;el.setAttribute('aria-invalid','false');}
  if(el.id==='voiceUrl'){draft.voice=safeWebURL(el.value);draft.voiceName='';renderAudioChip('voice');}
@@ -1959,6 +1977,9 @@ function occasionArtFor(g){const o=occasionOf(g);if(g.occasion==='apology')retur
 /* Every suggestion is written locally, selectable, editable, and never sent for you. */
 const W_NOTES=['Come for the functions, stay for the food, and dance with us. Your presence is the only gift we need.','We would love to have you with us as we begin this new chapter. It won’t feel complete without you.','Two families, one big celebration. Bring your dancing shoes and your blessings.'];
 const LOVE_NOTES=['I could say it every day for the rest of my life, and it still would not be enough. I love you. ♡','In every language I know, and a few I had to look up: I love you, {name}.','This is what you look like to me. Made of love, every single bit of you. ♡'];
+const NY_MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const NY_PROMISES=['Our first sunrise of the year, together.','Your favourite chocolate. Every single week.','A trip, just the two of us.','Late-night drives with your playlist on.','I learn to cook your favourite dish.','Rainy evenings, chai and long talks.','One whole day where you don’t lift a finger.','More photos of us. Fewer of just the food.','I listen more. Even to the long stories.','A surprise you won’t see coming.','A movie night every week. Your pick.','Still you. Always you.'];
+const NY_NOTES=['Every new year, people make a list. Mine has one name on it. Happy New Year, {name}. ✦','I don’t need resolutions. I just need more of you, all twelve months. Happy New Year. ♡','Here’s to us: more laughs, more trips, more late nights, and you. Always you.'];
 const OCCASION_MESSAGES={
  proposal:{
   note:[['A brave little hello','{name}, I like the way life feels when you’re in it. I’d love to find out what more of us could look like. So, with a few butterflies and a lot of honesty, I have a little question for you.'],['The ordinary moments','It’s the little things, {name}. The conversations I don’t want to end. The way I look forward to seeing you. I’d like to make a little more room for us, if that feels right to you too.'],['No perfect speech','I don’t have a perfect speech, {name}. Just a very real feeling, and a question I wanted to ask with care. Whatever your answer, I want it to be yours. ♡']],
@@ -2008,6 +2029,14 @@ const OCCASION_MESSAGES={
   memory:['A little reminder of the effort that came before this moment.','This is one of those steps worth looking back on with pride.','It wasn’t just one big moment. The little things mattered too.'],
   replies:[['Thank you for cheering','Thank you for cheering me on. This made my moment feel even more special. 🎉'],['Feeling proud','This was such a lovely reminder to pause and enjoy it. Thank you. 🥹'],['Best little surprise','A whole little celebration! Thank you for thinking of me and making this. ♡']]
  },
+ newyear:{
+  note:NY_NOTES.map((t,i)=>[['One name','No resolutions','Here’s to us'][i],t]),
+   finale:[['Here’s to us','Here’s to us, all year long. ✦']],
+   secret:['Twelve months, and every one of them is yours.'],
+   captions:[['Us','My favourite view, every year.']],
+   memory:['The year I got you.'],
+   replies:[['You’re mine too','And you’re my whole year too. Happy New Year. ✦'],['Saving this','I am saving this and posting it. Happy New Year, you. 🥂'],['Holding you to it','All twelve promises. I am holding you to every one. ♡']]
+  },
  iloveyou:{
   note:LOVE_NOTES.map((t,i)=>[['Never enough','Every language','Made of love'][i],t]),
   finale:[['Every bit of you','Made of love, every single bit of you. ♡']],
@@ -2110,13 +2139,14 @@ function previewOccasion(key=homeOccasion){
  const o=OCCASIONS[key]||OCCASIONS.love;previewScrollY=window.scrollY;
  const g={...emptyDraft(),occasion:key,name:'you',vibe:o.vibe,branch:false};
  if(key==='wedding'){const day=new Date(Date.now()+40*864e5).toISOString().slice(0,10),venue='Jai Mahal Palace, Jaipur';Object.assign(g,{name:'Aanya',partner:'Aditya',family1:'Sharma',family2:'Verma',music:'shehnai',weddingDate:day,city:'Jaipur',families:W_LINES[0],hashtag:'#AanyaWedsAditya',blessing:'shubh',events:['Haldi','Sangeet','Wedding'].map(t=>({...defaultEvent(t,{weddingDate:day,events:[]}),venue}))});}
- if(key==='iloveyou')Object.assign(g,{name:'Riya',sender:'Aditya',petName:'',words:[...LOVE_DEFAULT],music:'dreamy',photos:[{src:loveSample(),caption:''}],message:personalize(LOVE_NOTES[0],{name:'Riya'})});
+ if(key==='newyear')Object.assign(g,{name:'Riya',sender:'Aditya',music:'dreamy',message:personalize(NY_NOTES[0],{name:'Riya'})});
+  if(key==='iloveyou')Object.assign(g,{name:'Riya',sender:'Aditya',petName:'',words:[...LOVE_DEFAULT],music:'dreamy',photos:[{src:loveSample(),caption:''}],message:personalize(LOVE_NOTES[0],{name:'Riya'})});
  if(key==='birthday'){const t=new Date();g.birthDate=`${t.getFullYear()-21}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;}
  startExperience(g,{preview:true,returnView:'home'});
 }
 function renderOccasionDetails(force=false){
  const host=$('#occasionDetail');if(!host)return;const key=occasionKey(draft),o=occasionOf(draft);
- host.hidden=key==='wedding'||key==='iloveyou';if(key==='wedding'||key==='iloveyou')return;
+ host.hidden=['wedding','iloveyou','newyear'].includes(key);if(host.hidden)return;
  if(!force&&host.dataset.occasion===key)return;host.dataset.occasion=key;
  const field=(id,label,kind,placeholder='',max=160,area=false,extra='')=>`<div class="field-gap"><label class="field-label" for="${id}">${label}<small>Optional</small></label><${area?'textarea':'input'} class="${area?'text-area':'text-input'}" id="${id}" maxlength="${max}" placeholder="${e(placeholder)}" data-occasion-template="${kind}" ${extra}>${area?'</textarea>':''}</div>`;
  let body='';
@@ -2166,7 +2196,7 @@ function updateOccasionUI(){
  $('#branchToggle').closest('label').hidden=!birth;$('#funDetail').hidden=false;$('#funMessage').placeholder=birth?'You’re my favorite person in the whole birthday universe.':key==='apology'?'I practised this sorry in the mirror. Twice.':'A small secret, just for you.';
  $('#quizFields .input-help').textContent='Leave this blank for a ready-made '+(birth?'birthday':'little')+' question. Wrong guesses get a friendly hint, never a dead end.';
  $('#finalDetail .detail-title').textContent='One last surprise';
- mountWeddingBuilder();mountLoveBuilder();
+ mountWeddingBuilder();mountLoveBuilder();mountNYBuilder();
   renderOccasionDetails();
 }
 function installOccasions(){
@@ -2216,6 +2246,8 @@ function installOccasions(){
    case'birthday-card':saveBirthdayCard(b);break;
    case'wedding-card':saveWeddingCard(b);break;
    case'love-card':saveLoveCard(b);break;
+    case'ny-card':saveNYCard(b);break;
+    case'ny-month':nyOpenMonth(+b.dataset.i);break;
    case'guest-links':makeGuestLinks();break;
    case'guest-wa':openWhatsApp(weddingInviteText(publishedGift,guestLink(b.dataset.guest),b.dataset.guest));track('whatsapp_clicked',{guest:true});break;
    case'guest-copy':copyText(weddingInviteText(publishedGift,guestLink(b.dataset.guest),b.dataset.guest),'Copied '+b.dataset.guest+'’s invite. Paste it in their chat.');break;
@@ -2242,6 +2274,7 @@ function finishOccasionRender(type){
 function renderOccasionScene(type){
  if(gift.occasion==='wedding'&&['opening','invite','celebration'].includes(type)){renderWeddingScene(type,$('#storyScene'));finishOccasionRender(type);return true;}
  if(gift.occasion==='iloveyou'&&['opening','portrait','celebration'].includes(type)){renderLoveScene(type,$('#storyScene'));finishOccasionRender(type);return true;}
+  if(gift.occasion==='newyear'&&['opening','nyflip','nyyear','celebration'].includes(type)){renderNYScene(type,$('#storyScene'));finishOccasionRender(type);return true;}
  const o=occasionOf(gift),name=e(gift.name),s=$('#storyScene');
  const custom=['welcome','hearts','bouquet','storybook','ribbon','distance','proposal','meter','coupons','forgive','reunion','hbd','wrapped'];
  if(!custom.includes(type)&&!(gift.occasion!=='birthday'&&['gift','celebration'].includes(type)))return false;
@@ -2510,7 +2543,7 @@ function adaptOccasionScene(type,s){
  $('#storyAnnouncement').textContent=type==='opening'?'Your little '+o.short.toLowerCase()+' is waiting.':o.label+': moment '+sceneIndex+' of '+(scenes.length-1)+'.';
 }
 
-const CAMPAIGN_HEADINGS={wedding:'Your big day.<br>An invite they’ll<br><em>remember.</em>',iloveyou:'I love you.<br>Written so many times<br>it became <em>you.</em>',birthday:'A birthday wish.<br>A whole little<br><em>world.</em>',proposal:'A brave question.<br>A little room for<br><em>butterflies.</em>',love:'No big occasion.<br>Just a whole lot of<br><em>love.</em>',apology:'A tiny sorry.<br>A very big<br><em>pleeease.</em>',anniversary:'Your little story.<br>Another lovely<br><em>chapter.</em>',thanks:'A little bouquet.<br>A whole lot of<br><em>thank you.</em>',congratulations:'Their little win.<br>A very well-earned<br><em>spotlight.</em>',missyou:'A paper hug.<br>For the one you<br><em>miss.</em>'};
+const CAMPAIGN_HEADINGS={newyear:'Your new year.<br>Starts with<br><em>them.</em>',wedding:'Your big day.<br>An invite they’ll<br><em>remember.</em>',iloveyou:'I love you.<br>Written so many times<br>it became <em>you.</em>',birthday:'A birthday wish.<br>A whole little<br><em>world.</em>',proposal:'A brave question.<br>A little room for<br><em>butterflies.</em>',love:'No big occasion.<br>Just a whole lot of<br><em>love.</em>',apology:'A tiny sorry.<br>A very big<br><em>pleeease.</em>',anniversary:'Your little story.<br>Another lovely<br><em>chapter.</em>',thanks:'A little bouquet.<br>A whole lot of<br><em>thank you.</em>',congratulations:'Their little win.<br>A very well-earned<br><em>spotlight.</em>',missyou:'A paper hug.<br>For the one you<br><em>miss.</em>'};
 function applyCampaign(key,keepTitle=false){
  if(!Object.hasOwn(OCCASIONS,key))return;const o=OCCASIONS[key];campaignOccasion=key;showView('home');
  $('#landingTitle').innerHTML=CAMPAIGN_HEADINGS[key];$('#landingLead').textContent=o.description;const b=$('#primaryCreate');b.removeAttribute('data-action');b.dataset.chooseOccasion=key;b.innerHTML=e(o.cta)+' '+icon('arrow');
@@ -3558,6 +3591,214 @@ function makeGuestLinks(announce=true){
  if(!names.length){list.innerHTML='<p class="input-help">Add at least one name.</p>';return;}
  list.innerHTML=`<p class="guest-count">${names.length} personal invite${names.length===1?'':'s'}. Tap WhatsApp for each guest, or copy them all.</p><ol class="guest-list">${names.map(n=>`<li><span>${e(n)}</span><button type="button" class="guest-wa" data-v3="guest-wa" data-guest="${e(n)}" aria-label="Send ${e(n)} their invite on WhatsApp">WhatsApp</button><button type="button" class="guest-copy" data-v3="guest-copy" data-guest="${e(n)}" aria-label="Copy ${e(n)}’s invite">Copy</button></li>`).join('')}</ol><button type="button" class="btn btn-secondary" data-v3="guest-copy-all">Copy all links</button>`;
  if(announce){toast(names.length+' personal invite'+(names.length===1?'':'s')+' ready 💌');track('guest_links_made',{count:names.length});}
+}
+/* ---- "You're my 2027": a New Year wish in midnight navy and champagne gold. A sealed card (with a live countdown to
+   midnight in India until then; it opens any time), the year flipping over on a split-flap board, the line "You're my
+   2027.", twelve months with a promise in each, then a toast with gold fireworks, the note, and a 9:16 story card to
+   post. The maker needs only their name; the twelve promises are written in and can be changed. ---- */
+const nyOn=()=>occasionKey(draft)==='newyear';
+const IST=5.5*36e5;
+/* The year this gift is for: next year in December, this year from January on (Indian time). */
+const nyYear=()=>{const d=new Date(Date.now()+IST);return d.getUTCMonth()===11?d.getUTCFullYear()+1:d.getUTCFullYear();};
+const nyMidnight=y=>Date.UTC(y,0,1)-IST;
+const nyPromise=(g,i)=>String(g.promises?.[i]||'').trim()||NY_PROMISES[i];
+let nyTimers=[],nyFwStop=null;
+function nyClear(){nyTimers.forEach(t=>{clearTimeout(t);clearInterval(t);});nyTimers=[];nyFwStop?.();nyFwStop=null;}
+const nyLater=(fn,ms)=>{const t=setTimeout(fn,ms);nyTimers.push(t);return t;};
+function nyDust(n=26){return `<div class="ny-dust" aria-hidden="true">${[...Array(n)].map((_,i)=>`<i style="--x:${(i*37.7)%100}%;--y:${(i*53.3)%100}%;--d:${(i*.61)%6}s;--s:${1+(i%3)}px"></i>`).join('')}</div>`;}
+
+function renderNYOpening(s){
+ const y=nyYear(),name=e(gift.name||'you');
+ s.className='story-scene opening-scene ny-open-scene';
+ s.innerHTML=`${nyDust()}<p class="ny-kicker">For ${name}</p><h1 class="ny-title" tabindex="-1">Someone made<br>your <em>new year.</em></h1><p class="ny-count" id="nyCount" aria-live="off"></p><button type="button" class="ny-seal" data-story="light" id="lightTrigger" aria-label="Open it"><span>${y}</span></button><p class="ny-hint" id="nyHint">Tap to open</p>`;
+ $('#storyProgress').innerHTML='';$('#storyAnnouncement').textContent=`A New Year card for ${gift.name||'you'}. Tap to open it.`;
+ const tick=()=>{const c=$('#nyCount'),h=$('#nyHint');if(!c)return;const left=nyMidnight(y)-Date.now();
+  if(left<=0){c.innerHTML=`It’s <b>${y}</b>. Happy New Year ✦`;if(h)h.textContent='Tap to open';return;}
+  const hh=Math.floor(left/36e5),mm=Math.floor(left/6e4)%60,ss=Math.floor(left/1e3)%60,p=v=>String(v).padStart(2,'0');
+  c.innerHTML=hh<48?`${y} arrives in <b>${p(hh)}:${p(mm)}:${p(ss)}</b>`:`For the first day of ${y}`;if(h)h.textContent=hh<48?'Open it now, or at midnight':'Tap to open';};
+ tick();nyTimers.push(setInterval(tick,1000));
+}
+async function openNY(quick){
+ const exp=$('#experience');transitionBusy=true;ensureAudio();startMusic();
+ const b=$('.ny-seal');if(b){b.disabled=true;b.classList.add('is-open');}
+ if(!quick&&!reducedMotion&&gift.motion!==false){sfx('pop');buzz([14,30,10]);await sleep(700);}
+ nyClear();exp.classList.add('lit');$('meta[name="theme-color"]').content='#0b0f1f';
+ sceneIndex=1;renderScene();transitionBusy=false;
+}
+/* the split-flap board: the old year, then the last digits roll over to the new one */
+function renderNYFlip(s){
+ const y=nyYear(),from=String(y-1),to=String(y);
+ s.className='story-scene ny-flip-scene';
+ s.innerHTML=`${nyDust()}<h1 class="sr-only" tabindex="-1">${from} becomes ${to}</h1><div class="ny-board" aria-hidden="true">${[...from].map(d=>`<span class="ny-flap"><b>${d}</b></span>`).join('')}</div>
+  <p class="ny-line ny-l1">Everyone gets a new year.</p><p class="ny-line ny-l2">I get <em>you.</em></p><p class="ny-pov">You’re my <b>${to}</b>.</p>
+  <button type="button" class="story-soft-skip" data-story="next">Continue</button>`;
+ const flaps=[...s.querySelectorAll('.ny-flap')],token=experienceToken;
+ const set=(i,v)=>{const f=flaps[i];if(!f)return;f.classList.remove('flip');void f.offsetWidth;f.firstElementChild.textContent=v;f.classList.add('flip');};
+ if(reducedMotion){to.split('').forEach((d,i)=>set(i,d));}
+ else{
+  let k=0;const roll=setInterval(()=>{if(token!==experienceToken){clearInterval(roll);return;}k++;
+   for(let i=2;i<4;i++)if(from[i]!==to[i]||i===3)set(i,k<9?String((+from[i]+k)%10):to[i]);
+   if(k%3===0)sfx('note',k);
+   if(k>=9){clearInterval(roll);to.split('').forEach((d,i)=>{if(flaps[i].firstElementChild.textContent!==d)set(i,d);});s.classList.add('is-new');chime('wish');buzz(14);}
+  },110);nyTimers.push(roll);
+ }
+ autoAdvance(reducedMotion?6000:8200,'nyflip');
+}
+/* twelve months: each one opens a promise; they play by themselves until a finger takes over */
+function renderNYYear(s){
+ const y=nyYear(),g=gift;
+ s.className='story-scene ny-year-scene';
+ s.innerHTML=`${nyDust(18)}<p class="ny-kicker">Your ${y}, with me</p><h1 class="ny-h" tabindex="-1">Twelve months.<br><em>Twelve promises.</em></h1>
+  <div class="ny-reveal" id="nyReveal" aria-live="polite"><small>Tap a month</small><p>Every one of them is yours.</p></div>
+  <div class="ny-grid" role="group" aria-label="The twelve months">${NY_MONTHS.map((m,i)=>`<button type="button" class="ny-month" data-v3="ny-month" data-i="${i}" aria-label="${m}"><span>${m.slice(0,3)}</span></button>`).join('')}</div>
+  <p class="ny-progress" id="nyProg">0 of 12</p><button type="button" class="story-btn ny-next" data-story="next">One more thing →</button>`;
+ const token=experienceToken;let auto=0,i=0;
+ const play=()=>{if(token!==experienceToken||!s.classList.contains('is-auto'))return;nyOpenMonth(i++,true);if(i<12)auto=nyLater(play,1500);};
+ s.classList.add('is-auto');auto=nyLater(play,reducedMotion?0:900);
+}
+function nyOpenMonth(i,auto=false){
+ const s=$('#storyScene');if(!s?.classList.contains('ny-year-scene'))return;
+ if(!auto)s.classList.remove('is-auto');
+ const b=s.querySelector(`.ny-month[data-i="${i}"]`);if(!b)return;
+ s.querySelectorAll('.ny-month.is-current').forEach(x=>x.classList.remove('is-current'));
+ b.classList.add('is-open','is-current');
+ const r=$('#nyReveal');if(r){r.classList.remove('show');void r.offsetWidth;r.innerHTML=`<small>${NY_MONTHS[i]}</small><p>${e(nyPromise(gift,i))}</p>`;r.classList.add('show');}
+ const n=s.querySelectorAll('.ny-month.is-open').length,p=$('#nyProg');if(p)p.textContent=n===12?'All twelve, all yours ✦':`${n} of 12`;
+ if(!auto){sfx('pop');buzz(8);}
+ if(n===12){s.classList.add('is-done');if(!auto)chime('wish');autoAdvance(9000,'nyyear');}
+}
+/* the ending: a toast, gold fireworks, the note, and the story card */
+function renderNYFinale(s){
+ const y=nyYear(),photo=gift.photos?.[0]?.src,note=String(gift.message||'').trim()||personalize(NY_NOTES[0],gift);
+ s.className='story-scene celebration-scene ny-final-scene';
+ s.innerHTML=`<canvas class="ny-fw" id="nyFw" aria-hidden="true"></canvas>${nyDust(14)}
+  <div class="ny-final">${photo?`<div class="ny-arch"><img src="${e(photo)}" alt=""></div>`:nyGlasses()}
+  <p class="ny-kicker">Happy New Year</p><h1 class="ny-big" tabindex="-1">${e(gift.name||'You')}, you’re my <span class="ny-foil">${y}</span></h1>
+  <p class="ny-note">${e(note).replace(/\n/g,'<br>')}</p>${gift.sender?`<p class="ny-sign">— ${e(gift.sender)}</p>`:''}
+  <div class="ny-actions"><button type="button" class="story-btn" data-story="next">Send a little reply ♡</button><button type="button" class="ny-save" data-v3="ny-card">Save our story card</button><button type="button" class="ny-again" data-story="replay">↻ Watch again</button></div></div>`;
+ const t=experienceToken;finaleTimer=setTimeout(()=>{if(t!==experienceToken||scenes[sceneIndex]!=='celebration')return;sfx('fanfare');buzz([20,40,60]);},reducedMotion?0:600);
+ if(!reducedMotion&&gift.motion!==false)nyFireworks($('#nyFw'));
+}
+function nyGlasses(){return `<svg class="ny-glasses" viewBox="0 0 160 120" aria-hidden="true"><g class="ny-gl l"><path d="M52 14h22l-3 34a8 8 0 0 1-16 0z"/><path d="M63 56v40M52 98h22"/></g><g class="ny-gl r"><path d="M86 14h22l-3 34a8 8 0 0 1-16 0z"/><path d="M97 56v40M86 98h22"/></g><path class="ny-spark" d="M80 4v10M74 8l12 2M86 6l-12 4"/></svg>`;}
+function nyFireworks(canvas){
+ if(!canvas)return;const ctx=canvas.getContext('2d'),dpr=Math.min(2,devicePixelRatio||1);let W=0,H=0,alive=true,raf=0;
+ const size=()=>{W=canvas.clientWidth;H=canvas.clientHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);};size();
+ const parts=[],rand=seeded(String(gift.id||gift.name||'ny'));const cols=['#f7e7b4','#e8c97a','#fff6dc','#d9b25f'];
+ const burst=(x,y)=>{const n=46+(rand()*20|0),sp=1.6+rand()*1.4,c=cols[(rand()*cols.length)|0];for(let i=0;i<n;i++){const a=i/n*Math.PI*2+rand()*.1;parts.push({x,y,vx:Math.cos(a)*sp*(.6+rand()*.5),vy:Math.sin(a)*sp*(.6+rand()*.5),l:1,c});}};
+ let shots=0,next=0;
+ const frame=t=>{if(!alive)return;if(t>next&&shots<9){burst(W*(.15+rand()*.7),H*(.05+rand()*.14));shots++;next=t+(shots<4?520:1100);}
+  ctx.globalCompositeOperation='destination-out';ctx.fillStyle='rgba(0,0,0,.22)';ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation='lighter';
+  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.025;p.vx*=.985;p.vy*=.985;p.l-=.011;if(p.l<=0){parts.splice(i,1);continue;}
+   ctx.globalAlpha=p.l*.85;ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,1.4,0,7);ctx.fill();}
+  if(shots>=9&&!parts.length){alive=false;return;}raf=requestAnimationFrame(frame);};
+ raf=requestAnimationFrame(frame);nyFwStop=()=>{alive=false;cancelAnimationFrame(raf);};
+}
+function renderNYScene(type,s){
+ nyClear();
+ if(type==='opening')return renderNYOpening(s);
+ if(type==='nyflip')return renderNYFlip(s);
+ if(type==='nyyear')return renderNYYear(s);
+ if(type==='celebration')return renderNYFinale(s);
+}
+/* A 9:16 card for their story: "You're my 2027", the photo in an arch, their name. Made on this device. */
+async function saveNYCard(button){
+ if(button.disabled)return;button.disabled=true;const label=button.textContent;button.textContent='Making your card…';
+ try{
+  await Promise.all(['500 120px "Cormorant Garamond"','italic 500 80px "Cormorant Garamond"','80px "Great Vibes"'].map(f=>document.fonts?.load(f).catch(()=>{})));
+  const y=String(nyYear()),W=1080,H=1920,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const bg=x.createRadialGradient(W/2,H*.42,80,W/2,H*.5,H*.75);bg.addColorStop(0,'#18203f');bg.addColorStop(1,'#060912');x.fillStyle=bg;x.fillRect(0,0,W,H);
+  const r=seeded(y+(gift.name||''));for(let i=0;i<140;i++){x.globalAlpha=.15+r()*.5;x.fillStyle='#f3dfa6';x.beginPath();x.arc(r()*W,r()*H,.8+r()*1.8,0,7);x.fill();}x.globalAlpha=1;
+  const gold=(y0,y1)=>{const g=x.createLinearGradient(0,y0,0,y1);g.addColorStop(0,'#fbefc9');g.addColorStop(.45,'#d8b062');g.addColorStop(.6,'#b8893d');g.addColorStop(1,'#f4dfa4');return g;};
+  x.textAlign='center';
+  const src=gift.photos?.[0]?.src;let img=null;if(src){try{img=await loadLoveImage(src);}catch{img=null;}}
+  const top=img?0:260;
+  x.fillStyle='#f4ecdc';x.font='italic 500 104px "Cormorant Garamond", Georgia, serif';x.fillText('You’re my',W/2,300+top);
+  x.fillStyle=gold(330+top,620+top);x.font='500 360px "Cormorant Garamond", Georgia, serif';x.fillText(y,W/2,610+top);
+  let ny=720;
+  if(img){const aw=560,ah=700,ax=(W-aw)/2,ay=ny,arch=()=>{x.beginPath();x.moveTo(ax,ay+ah);x.lineTo(ax,ay+aw/2);x.arc(ax+aw/2,ay+aw/2,aw/2,Math.PI,0);x.lineTo(ax+aw,ay+ah);x.closePath();};
+   x.save();arch();x.clip();const sc=Math.max(aw/img.naturalWidth,ah/img.naturalHeight);x.drawImage(img,ax+(aw-img.naturalWidth*sc)/2,ay+(ah-img.naturalHeight*sc)*.35,img.naturalWidth*sc,img.naturalHeight*sc);x.restore();
+   x.strokeStyle=gold(ay,ay+ah);x.lineWidth=4;arch();x.stroke();
+   x.save();x.translate(W/2,ay+ah/2);x.scale(1.06,1.045);x.translate(-W/2,-(ay+ah/2));x.lineWidth=1.5;x.globalAlpha=.6;arch();x.stroke();x.restore();
+   ny=ay+ah+150;}
+  else{ny=1260;x.strokeStyle='#d8b06288';x.lineWidth=2;for(let i=0;i<12;i++){const cx=W/2+(i%6-2.5)*120,cy=ny-120+(i<6?0:120);x.beginPath();x.arc(cx,cy,34,0,7);x.stroke();x.fillStyle='#f3dfa6';x.font='600 22px system-ui, sans-serif';x.fillText(NY_MONTHS[i].slice(0,3).toUpperCase(),cx,cy+8);}
+   x.fillStyle='#e9dcc0';x.font='italic 500 52px "Cormorant Garamond", Georgia, serif';x.fillText('Twelve months. All yours.',W/2,ny+130);ny+=330;}
+  x.fillStyle=gold(ny-110,ny+10);x.font='130px "Great Vibes", Georgia, serif';x.fillText(String(gift.name||'').slice(0,22),W/2,ny);
+  if(gift.sender){x.fillStyle='#f4ecdc';x.font='italic 500 50px "Cormorant Garamond", Georgia, serif';x.fillText('— from '+String(gift.sender).slice(0,28),W/2,ny+90);}
+  x.fillStyle='#8f8aa6';x.font='600 26px system-ui, sans-serif';x.letterSpacing='6px';x.fillText('MADE WITH KHOLONA.IN',W/2,H-80);
+  const blob=await new Promise(res=>c.toBlob(res,'image/png'));if(!blob)throw new Error('No image');
+  const file=new File([blob],`you-are-my-${y}.png`,{type:'image/png'});track('story_card_saved',{kind:'newyear'});
+  if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:`You’re my ${y} ✦`});}catch(err){if(err.name!=='AbortError')downloadBlob(blob,file.name);}}
+  else downloadBlob(blob,file.name);
+  button.textContent='Saved ✦';
+ }catch{button.textContent=label;toast('The card could not be made in this browser. A screenshot works too. ✦');}
+ finally{button.disabled=false;}
+}
+
+/* ---- the maker: their name, a photo of you two (optional), twelve promises (written in), and a note ---- */
+let nbDrawnFor=null,nbBusy=false;
+function nyBuilderHTML(){
+ const d=draft,photo=d.photos?.[0]?.src,y=nyYear();
+ const chip=(text,attrs)=>`<button type="button" class="wb-chip" ${attrs}>${text}</button>`;
+ return `<div class="wb-card"><h3 class="wb-step"><span>1</span>Who is your ${y}?</h3>
+  <label><small>Their name</small><input class="text-input" id="nyName" maxlength="40" autocomplete="off" autocapitalize="words" placeholder="e.g. Riya" value="${e(d.name||'')}"></label></div>
+ <div class="wb-card"><h3 class="wb-step"><span>2</span>A photo of you two <small>Optional · it goes on their story card</small></h3>
+  <input type="file" id="nyFile" accept="image/jpeg,image/png,image/webp" hidden>
+  ${photo?`<div class="nb-photo"><div class="ny-arch"><img src="${e(photo)}" alt="Your photo"></div><div class="nb-photo-actions"><button type="button" class="lb-change" data-nb="photo">Change</button><button type="button" class="lb-change" data-nb="nophoto">Remove</button></div></div>`
+  :`<button type="button" class="lb-drop" data-nb="photo"><span class="lb-drop-icon" aria-hidden="true">📷</span><b>Add a photo</b><small>You two, or just them · it sits in a gold arch</small></button>`}</div>
+ <div class="wb-card"><h3 class="wb-step"><span>3</span>Twelve promises for ${y} <small>Ready-made lines are in. Change any.</small></h3>
+  <div class="nb-months">${NY_MONTHS.map((m,i)=>`<label class="nb-month"><span>${m.slice(0,3)}</span><input class="text-input" data-nb-month="${i}" maxlength="90" autocomplete="off" placeholder="${e(NY_PROMISES[i])}" value="${e(d.promises?.[i]||'')}"></label>`).join('')}</div></div>
+ <div class="wb-card"><h3 class="wb-step"><span>4</span>A few words <small>Optional</small></h3>
+  <label><small>Your note</small><textarea class="text-area" id="nyNote" maxlength="600" rows="3" placeholder="${e(personalize(NY_NOTES[0],{name:String(d.name||'').trim()||'you'}))}">${e(d.message||'')}</textarea></label>
+  <div class="wb-chips small">${NY_NOTES.map((t,k)=>chip(['One name','No resolutions','Here’s to us'][k],`data-nb="note" data-i="${k}"`)).join('')}</div>
+  <label><small>Sign it <i>optional</i></small><input class="text-input" id="nySender" maxlength="40" autocomplete="off" placeholder="e.g. Your Aditya" value="${e(d.sender||'')}"></label></div>
+ <p class="wb-error" id="nbError" role="alert" hidden></p><p class="wb-price" id="nbPrice" hidden></p>`;
+}
+function renderNYBuilder(){const box=$('#nyBuilder');if(!box)return;nbDrawnFor=draft;box.innerHTML=nyBuilderHTML();updateNYDock();}
+function updateNYDock(){
+ const name=String(draft.name||'').trim();
+ if($('#dockNote'))$('#dockNote').textContent=name?`You’re my ${nyYear()} · ${name}`:'Just their name. The rest is written in.';
+ $('#dockPreview')&&($('#dockPreview').hidden=!name);
+ const pr=$('#nbPrice');if(pr){const t=paymentsRequired?priceText():'';pr.hidden=!t;if(t)pr.innerHTML=`Making and previewing are free. You pay <strong>${e(t)}</strong> once, when you’re ready to send it.`;}
+}
+async function addNYPhoto(file){
+ if(!file||nbBusy)return;nbBusy=true;
+ try{const src=await compressPhoto(file);draft.photos=[{src,caption:''}];preupload(src,'image');makerStep('n_photo');saveDraft();renderNYBuilder();}
+ catch(err){toast(err.message);renderNYBuilder();}
+ finally{nbBusy=false;}
+}
+function wireNYBuilder(box){
+ box.addEventListener('change',ev=>{if(ev.target.id==='nyFile'){ev.stopPropagation();addNYPhoto(ev.target.files?.[0]);ev.target.value='';}});
+ box.addEventListener('input',ev=>{
+  const t=ev.target,d=draft;if(t.id==='nyFile')return;
+  if(t.id==='nyName'){d.name=t.value;const r=$('#recipientName');if(r)r.value=t.value;makerStep('n_name');}
+  else if(t.dataset.nbMonth!==undefined){const p=Array.isArray(d.promises)?[...d.promises]:[];while(p.length<12)p.push('');p[+t.dataset.nbMonth]=t.value;d.promises=p;makerStep('n_promise');}
+  else if(t.id==='nyNote'){d.message=t.value;makerStep('n_note');}
+  else if(t.id==='nySender')d.sender=t.value;
+  else return;
+  $('#nbError').hidden=true;saveDraft();updateNYDock();
+ });
+ box.addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-nb]');if(!b)return;ev.preventDefault();const d=draft;
+  if(b.dataset.nb==='photo'){$('#nyFile')?.click();return;}
+  if(b.dataset.nb==='nophoto'){d.photos=[];saveDraft();renderNYBuilder();return;}
+  if(b.dataset.nb==='note'){d.message=personalize(NY_NOTES[+b.dataset.i],{name:String(d.name||'').trim()||'you'});const n=$('#nyNote');if(n)n.value=d.message;makerStep('n_note');saveDraft();}
+ });
+}
+function mountNYBuilder(){
+ const view=$('#creatorView'),form=$('#giftForm');if(!view||!form)return;
+ const on=nyOn();view.classList.toggle('is-ny',on);
+ let box=$('#nyBuilder');
+ if(!on){if(box)box.hidden=true;return;}
+ if(!box){form.insertAdjacentHTML('afterbegin','<section class="wb nb" id="nyBuilder" aria-label="Your New Year card"></section>');box=$('#nyBuilder');wireNYBuilder(box);}
+ if(!draft.music||draft.music==='none')draft.music='dreamy';
+ const fresh=box.hidden||nbDrawnFor!==draft||!box.firstElementChild;box.hidden=false;
+ if(fresh)renderNYBuilder();else updateNYDock();
+}
+function nyReady(){
+ const err=$('#nbError');if(String(draft.name||'').trim()){if(err)err.hidden=true;return true;}
+ if(err){err.textContent='Add their name.';err.hidden=false;}
+ const f=$('#nyName');if(f){f.scrollIntoView({behavior:reducedMotion?'auto':'smooth',block:'center'});f.focus?.({preventScroll:true});f.classList.remove('wb-shake');void f.offsetWidth;f.classList.add('wb-shake');}
+ return false;
 }
 /* BOOT_V2 */
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();

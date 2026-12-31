@@ -47,10 +47,10 @@ beforeEach(() => {
 });
 
 describe('config', () => {
-  it('advertises product, version, hosted mode and all 10 occasions', async () => {
+  it('advertises product, version, hosted mode and all 11 occasions', async () => {
     const data = await (await getConfig()).json();
     expect(data).toMatchObject({ product: 'luv4u', version: 3, hosted: true });
-    expect(data.occasions).toHaveLength(10);
+    expect(data.occasions).toHaveLength(11);
     expect(data.occasions).toContain('wedding');
     expect(data.mediaBase).toBe('https://fake.supabase.co/storage/v1/object/public/gift-media/gifts/');
   });
@@ -107,6 +107,13 @@ describe('creating gifts', () => {
     expect(data.gift).toMatchObject({ family1: 'Sharma', music: 'shehnai', musicStart: 48 });
     expect(data.gift.family2).toHaveLength(40);
     expect((await (await create({ id: 'b1b2c3d4e5f6a1b2c3d4e5f6', editKey: 'e'.repeat(64), gift: gift({ musicStart: -5 }) })).json()).gift.musicStart).toBe(0);
+  });
+
+  it('keeps a New Year card’s twelve promises, trimmed and clipped', async () => {
+    const data = await (await create({ gift: gift({ occasion: 'newyear', promises: ['  A trip  ', 'x'.repeat(200), ...Array(12).fill('more')] }) })).json();
+    expect(data.gift.promises).toHaveLength(12);
+    expect(data.gift.promises[0]).toBe('A trip');
+    expect(data.gift.promises[1]).toHaveLength(90);
   });
 
   it('keeps an I love you portrait’s languages and pet name, and drops anything unknown', async () => {

@@ -183,6 +183,9 @@ export function normalizeGift(input: unknown, id: string): Gift {
     gift.words = (Array.isArray(gift.words) ? gift.words : []).filter((w): w is string => typeof w === 'string' && LOVE_WORD_KEYS.includes(w)).slice(0, 16);
     gift.petName = clip(gift.petName, 20);
   }
+  if (occasion === 'newyear') {
+    gift.promises = (Array.isArray(gift.promises) ? gift.promises : []).slice(0, 12).map((p) => clip(p, 90));
+  }
   const start = Math.round(Number(gift.musicStart));
   gift.musicStart = Number.isFinite(start) ? Math.min(900, Math.max(0, start)) : 0;
   if (Array.isArray(gift.photos)) gift.photos = gift.photos.slice(0, 4);

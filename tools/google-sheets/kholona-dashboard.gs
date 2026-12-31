@@ -410,7 +410,7 @@ const ROW = { head: 8, from: 9, to: 10, spend: 11, rev: 12, profit: 13, roas: 14
 const PERIODS = ['Last 7 days', 'Last 14 days', 'Last 30 days', 'This month', 'Last month', 'Yesterday', 'Today', 'Custom dates'];
 const ALL_ADS = 'All ads';
 /** Gift types (the gift's occasion) with the names the sheet shows. */
-const PRODUCT_NAME = { apology: 'Sorry', birthday: 'Birthday', iloveyou: 'I love you', love: 'Love', proposal: 'Proposal', anniversary: 'Anniversary', missyou: 'Miss you', thanks: 'Thank you', congratulations: 'Congrats', wedding: 'Wedding', deleted: 'Deleted gift', unknown: 'Not known' };
+const PRODUCT_NAME = { apology: 'Sorry', birthday: 'Birthday', iloveyou: 'I love you', newyear: 'New Year', love: 'Love', proposal: 'Proposal', anniversary: 'Anniversary', missyou: 'Miss you', thanks: 'Thank you', congratulations: 'Congrats', wedding: 'Wedding', deleted: 'Deleted gift', unknown: 'Not known' };
 /** The rows of "By product": products with a campaign first, then the rest, then "Other" for anything new. [key, name, campaign or null] */
 function productOrder_() {
   const withAds = CAMPAIGNS.map((c) => [c.product, PRODUCT_NAME[c.product] || c.name, c.name]);
@@ -900,12 +900,13 @@ function writeCheckout_(sheet, rows, failures) {
   ]);
 }
 
-const STEP_ORDER = ['opened', 'name', 'words', 'words:ready_made', 'photo', 'voice', 'music', 'w_names', 'w_families', 'w_date', 'w_venue', 'w_function', 'w_words', 'w_music', 'w_song', 'l_photo', 'l_name', 'l_note', 'l_words', 'pressed_create', 'created'];
+const STEP_ORDER = ['opened', 'name', 'words', 'words:ready_made', 'photo', 'voice', 'music', 'w_names', 'w_families', 'w_date', 'w_venue', 'w_function', 'w_words', 'w_music', 'w_song', 'l_photo', 'l_name', 'l_note', 'l_words', 'n_name', 'n_photo', 'n_promise', 'n_note', 'pressed_create', 'created'];
 const STEP_NAME = {
   opened: 'Opened the maker', name: 'Typed a name', words: 'Wrote or changed words', 'words:ready_made': 'Picked ready-made words', photo: 'Added a photo',
   voice: 'Added a voice note', music: 'Added music', w_names: 'Wedding: the couple', w_families: 'Wedding: family names', w_date: 'Wedding: the date',
   w_venue: 'Wedding: venue or time', w_function: 'Wedding: functions', w_words: 'Wedding: the words', w_music: 'Wedding: music', w_song: 'Wedding: uploaded a song',
   l_photo: 'I love you: added a photo', l_name: 'I love you: typed a name', l_note: 'I love you: picked or wrote a note', l_words: 'I love you: wrote words',
+  n_name: 'New Year: typed a name', n_photo: 'New Year: added a photo', n_promise: 'New Year: changed a promise', n_note: 'New Year: wrote a note',
   pressed_create: 'Pressed Create', created: 'Created (reached the price)',
 };
 
