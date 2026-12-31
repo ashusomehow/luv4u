@@ -217,3 +217,19 @@ real person. Engine: `lovePortrait()` in `public/legacy/app.js`. It draws the wo
 composite for the brush. This stays smooth on budget phones, and the device pixel ratio is capped at 2. If a photo
 cannot be read (a foreign image without CORS), the gift shows the photo itself. Styles: `app/love.css`. Funnel:
 `creator_step` `l_name`, `l_photo`, `l_words`, `l_note`, and `story_card_saved` with `kind: iloveyou`.
+
+## You're my new year
+
+A New Year card in midnight navy and champagne gold (`newyear`, landing link `/#make=newyear`, page `/for/new-year`).
+
+- **The sealed card.** Their name and a gold seal showing the year. Until midnight in India it counts down live
+  ("2027 arrives in 05:12:09"), and it can be opened any time, so links sent on 31 December work straight away.
+- **The flip.** The old year rolls over to the new one on a split-flap board, then: "Everyone gets a new year. / I get
+  *you.* / You're my 2027."
+- **Twelve months.** A 4×3 grid of months; each opens a promise in a gold card. They play by themselves until a finger
+  takes over. The sender can change any of the twelve ready-made promises (`promises`, 12 × 90 characters).
+- **The ending.** Two gold glasses clink (or the photo of you two in a gold arch), gold fireworks above, "Riya, you're my
+  2027", the note, and **Save our story card**: a 9:16 picture with "You're my 2027", the photo in an arch (or the
+  twelve months), their name and "from" the sender. Made on the device; nothing is uploaded.
+- The year is worked out in Indian time: next year during December, this year from January on.
+- The maker needs only their name; photo, promises and note are optional.

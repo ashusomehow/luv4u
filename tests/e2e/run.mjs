@@ -89,8 +89,8 @@ try {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, userAgent: NORMAL_UA });
   const page = await ctx.newPage(); page.setDefaultTimeout(15000); watch(page, 'creator');
   await page.goto(APP + '/', { waitUntil: 'load' }); await page.waitForSelector('#homeView');
-  assert.equal(await page.locator('.occasion-grid .occasion-card').count(), 9, 'nine gift cards');
-  assert.deepEqual(await page.locator('.occasion-grid .occasion-card').evaluateAll(els => els.slice(0, 3).map(el => el.dataset.occasion)), ['birthday', 'iloveyou', 'apology'], 'birthday, the portrait and sorry first');
+  assert.equal(await page.locator('.occasion-grid .occasion-card').count(), 10, 'ten gift cards');
+  assert.deepEqual(await page.locator('.occasion-grid .occasion-card').evaluateAll(els => els.slice(0, 3).map(el => el.dataset.occasion)), ['newyear', 'birthday', 'iloveyou'], 'the New Year card, birthday and the portrait first');
   assert.equal(await page.locator('.bigday-row .occasion-card[data-occasion="wedding"]').count(), 1, 'and the wedding invite under Big days');
   await page.goto(APP + '/for/miss-you', { waitUntil: 'load' }); await page.waitForTimeout(800);
   assert.match(await page.title(), /Miss You Website/);
@@ -356,7 +356,7 @@ try {
   // 5d. Every gift, played the way a delighted recipient would: one gesture per moment, and the budget of touches never grows.
   //     (Counts include the envelope and every optional "continue" shortcut, so they are an upper bound: most scenes carry on by themselves.)
   {
-    const BUDGET = { birthday: 5, proposal: 7, love: 4, apology: 9, anniversary: 6, thanks: 4, congratulations: 4, missyou: 4, wedding: 4, iloveyou: 3 };
+    const BUDGET = { birthday: 5, proposal: 7, love: 4, apology: 9, anniversary: 6, thanks: 4, congratulations: 4, missyou: 4, wedding: 4, iloveyou: 3, newyear: 4 };
     const play = async key => {
       const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent: NORMAL_UA, hasTouch: true, isMobile: true });
       const pg = await ctx.newPage(); pg.setDefaultTimeout(20000); watch(pg, 'journey-' + key);
@@ -366,6 +366,9 @@ try {
         assert.equal(await pg.locator('.we-kicker').innerText(), 'THE SHARMA & VERMA FAMILIES', 'the envelope says who is inviting');
         assert.match(await pg.locator('.we-to').innerText(), /to the wedding of Aanya & Aditya/);
         await pg.locator('.we-envelope').click();
+      } else if (key === 'newyear') {                               // the New Year card: one tap on the gold seal, then the year flips over
+        await pg.waitForSelector('.ny-seal'); assert.match(await pg.locator('.ny-title').innerText(), /new year/i);
+        await pg.locator('.ny-seal').click();
       } else if (key === 'iloveyou') {                              // the portrait: one tap on the heart, then the words write their face
         await pg.waitForSelector('.lo-heart'); assert.match(await pg.locator('.lo-title').innerText(), /I love you/);
         await pg.locator('.lo-heart').click();
@@ -395,8 +398,12 @@ try {
       return { pg, ctx, touches, seen };
     };
     const first = await Promise.all(['birthday', 'love', 'apology', 'proposal'].map(play));
-    const second = await Promise.all(['anniversary', 'thanks', 'congratulations', 'missyou', 'wedding', 'iloveyou'].map(play));
-    const all = Object.fromEntries([...first, ...second].map((r, i) => [['birthday', 'love', 'apology', 'proposal', 'anniversary', 'thanks', 'congratulations', 'missyou', 'wedding', 'iloveyou'][i], r]));
+    const second = await Promise.all(['anniversary', 'thanks', 'congratulations', 'missyou', 'wedding', 'iloveyou', 'newyear'].map(play));
+    const all = Object.fromEntries([...first, ...second].map((r, i) => [['birthday', 'love', 'apology', 'proposal', 'anniversary', 'thanks', 'congratulations', 'missyou', 'wedding', 'iloveyou', 'newyear'][i], r]));
+    // the New Year card: the year flipped, the line was said, the months opened, and the ending offers the story card
+    assert.ok([...all.newyear.seen].some(c => c.includes('ny-flip-scene')) && [...all.newyear.seen].some(c => c.includes('ny-year-scene')), 'newyear: flipped the year and showed the months');
+    assert.match(await all.newyear.pg.locator('.ny-big').innerText(), /Riya, you’re my 20\d\d/, 'the ending names them');
+    assert.equal(await all.newyear.pg.locator('[data-v3="ny-card"]').count(), 1, 'the ending offers the story card');
     // the I love you portrait: the words wrote their face (counted), and the ending keeps the portrait as a picture
     assert.ok([...all.iloveyou.seen].some(c => c.includes('love-portrait-scene')), 'iloveyou: played the portrait');
     assert.match(await all.iloveyou.pg.locator('#lpCount').innerText(), /^Aditya wrote it \d[\d,]* times · 11 languages$/i, 'the count names who wrote it');
@@ -467,7 +474,7 @@ try {
 
   // 5e. The preview on the payment page: every gift plays to its very end inside the phone, and the end nudges to unlock.
   {
-    const KEYS = ['birthday', 'proposal', 'love', 'apology', 'anniversary', 'thanks', 'congratulations', 'missyou', 'wedding', 'iloveyou'];
+    const KEYS = ['birthday', 'proposal', 'love', 'apology', 'anniversary', 'thanks', 'congratulations', 'missyou', 'wedding', 'iloveyou', 'newyear'];
     const HARNESS = '<!doctype html><meta charset="utf-8"><body style="margin:0"><iframe id="f" src="/preview-frame" style="width:390px;height:844px;border:0"></iframe><script>window.__unlock=0;window.addEventListener("message",ev=>{if(ev.data&&ev.data.type==="kholona-embed-ready")ev.source.postMessage({type:"kholona-embed-play",gift:window.__g,price:"₹199"},location.origin);if(ev.data&&ev.data.type==="kholona-embed-unlock")window.__unlock++;});</script></body>';
     const playInPhone = async key => {
       const ctx = await browser.newContext({ viewport: { width: 400, height: 860 }, userAgent: NORMAL_UA }); const pg = await ctx.newPage(); pg.setDefaultTimeout(20000); watch(pg, 'phone-' + key);

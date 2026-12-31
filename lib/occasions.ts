@@ -10,7 +10,8 @@ export type OccasionKey =
   | 'congratulations'
   | 'missyou'
   | 'wedding'
-  | 'iloveyou';
+  | 'iloveyou'
+  | 'newyear';
 
 export interface Occasion {
   slug: string;
@@ -123,6 +124,16 @@ export const OCCASIONS: Record<OccasionKey, Occasion> = {
     title: 'Their face, in I love you',
     description: 'Their photo, written only with “I love you” in 11 Indian languages. They watch the words become their face, then paint its colours back with a finger.',
     seo: 'Make an “I love you” portrait: upload their photo and it is rewritten with “I love you” in Hindi, Bengali, Tamil, Telugu, Marathi and more. They watch their face appear and colour it in with a finger.',
+  },
+  newyear: {
+    slug: 'new-year',
+    label: 'You’re my new year',
+    short: 'New Year',
+    symbol: '✦',
+    vibe: 'Elegant',
+    title: 'You’re my new year',
+    description: 'A gold-and-midnight card: the year flips over, “You’re my 2027.”, twelve months of promises, gold fireworks and a story card to post.',
+    seo: 'Make a “You’re my 2027” New Year card for your partner: a countdown to midnight, the year flipping over, twelve months of promises, gold fireworks and a story card for Instagram.',
   },
 };
 

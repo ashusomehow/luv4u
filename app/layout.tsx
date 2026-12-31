@@ -11,6 +11,7 @@ import './sorry.css';
 import './birthday.css';
 import './wedding.css';
 import './love.css';
+import './newyear.css';
 import './seo.css';
 import './legal.css';
 
