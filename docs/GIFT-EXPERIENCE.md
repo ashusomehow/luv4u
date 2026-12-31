@@ -222,16 +222,21 @@ cannot be read (a foreign image without CORS), the gift shows the photo itself. 
 
 A magazine made in one copy (`newyear`, landing link `/#make=newyear`, page `/for/new-year`). Cream paper, ink type and gold.
 
-- **The envelope.** "Your 2027 issue has arrived. There's only one copy. It's about you." A small tilted cover, **Open
-  my issue**, and until midnight in India a small countdown. It opens any time.
-- **The cover.** Their photo full-bleed under a giant 2027, "The Riya issue · No. 1 · One copy only", cover lines (12
+- **Hold to print.** "Someone put you on the cover of 2027." A blank "1 of 1" sheet and **Hold to print your copy**:
+  while the button is held the cover prints from the top down behind a glowing gold line (letting go pauses it, a tap
+  is told to hold, a keyboard or reduced motion prints by itself). Then three camera flashes. A small countdown to
+  midnight in India shows until then.
+- **The cover.** Their photo full-bleed under a giant 2027, "The Riya edition · One copy only", cover lines (12
   promises, an exclusive quote from December's promise, a letter), a "Priceless" barcode and "Person of the year:
-  You're my 2027." Without a photo (the demo) their name is written across the cover in gold script instead.
+  You're my 2027." The photo sits under a dark tint, heavier at the top and bottom, so the words read on any photo.
+  The 2027s are gold foil that shines by itself, or follows the phone where it can tilt. Without a photo (the demo)
+  their name is written across the cover in gold script instead.
 - **Twelve pages.** One per month: a big gold number, the month, the promise, the signature. They turn by themselves
   every 3.6 s like stories (bars on top); a tap on the right turns forward, on the left back.
 - **The last page.** "Riya, you're my 2027.", the letter, gold confetti, and **Save my cover**: the cover as a 9:16
   picture for their story, made on the device.
 - The cover is one piece of HTML (`nyCoverHTML`) sized in container units, so the envelope, the maker's live preview
   and the full cover are the same design.
-- The maker needs their name and a photo (the cover); the twelve promises (`promises`, 12 × 90 characters) and the note
-  are written in and can be changed.
+- The maker needs their name and a photo (the cover). The twelve promises (`promises`, 12 × 90 characters) and the
+  letter are filled in as real text (not placeholders) and can be changed; an unchanged line is stored empty and
+  falls back to the written-in one. The word "issue" is never used in this gift.
