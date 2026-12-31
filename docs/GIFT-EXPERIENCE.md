@@ -231,12 +231,14 @@ A magazine made in one copy (`newyear`, landing link `/#make=newyear`, page `/fo
   You're my 2027." The photo sits under a dark tint, heavier at the top and bottom, so the words read on any photo.
   The 2027s are gold foil that shines by itself, or follows the phone where it can tilt. Without a photo (the demo)
   their name is written across the cover in gold script instead.
-- **Twelve pages.** One per month: a big gold number, the month, the promise, the signature. They turn by themselves
-  every 3.6 s like stories (bars on top); a tap on the right turns forward, on the left back.
-- **The last page.** "Riya, you're my 2027.", the letter, gold confetti, and **Save my cover**: the cover as a 9:16
-  picture for their story, made on the device.
+- **The months.** A tear-off calendar: January to December, each page a short line ("Starts with you.", "Rain, with
+  you.", "Still you. Always you."). Pages tear off by themselves; a tap tears one sooner. The last page: "Every month.
+  All of it, with you."
+- **One promise.** The sender's one line, word by word ("I'll choose you, every single day of it." is written in).
+- **The wish.** "Happy New Year, Riya. All I want this year is for us to stay exactly the same. Same us. Same love.
+  Just more of it." Gold confetti, and **Save my cover** (the cover as a 9:16 picture for their story).
 - The cover is one piece of HTML (`nyCoverHTML`) sized in container units, so the envelope, the maker's live preview
   and the full cover are the same design.
-- The maker needs their name and a photo (the cover). The twelve promises (`promises`, 12 × 90 characters) and the
-  letter are filled in as real text (not placeholders) and can be changed; an unchanged line is stored empty and
-  falls back to the written-in one. The word "issue" is never used in this gift.
+- The maker asks for as little as possible: their name and a photo (the cover). The one promise (`promises[0]`, 90
+  characters) is filled in as real text with two more to pick from, and the sender's name is optional. The word
+  "issue" is never used in this gift.
