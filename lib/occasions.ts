@@ -132,8 +132,8 @@ export const OCCASIONS: Record<OccasionKey, Occasion> = {
     symbol: '✦',
     vibe: 'Elegant',
     title: 'You’re my new year',
-    description: 'A gold-and-midnight card: the year flips over, “You’re my 2027.”, twelve months of promises, gold fireworks and a story card to post.',
-    seo: 'Make a “You’re my 2027” New Year card for your partner: a countdown to midnight, the year flipping over, twelve months of promises, gold fireworks and a story card for Instagram.',
+    description: 'Their photo on the cover of a magazine made in one copy: “Person of the year: You’re my 2027.” Twelve pages of promises, a letter, and a cover to post.',
+    seo: 'Put your partner on the cover of a one-copy 2027 magazine: “Person of the year: You’re my 2027.” Twelve pages of promises, a letter, and a cover for their Instagram story.',
   },
 };
 
