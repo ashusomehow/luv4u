@@ -367,8 +367,10 @@ try {
         assert.match(await pg.locator('.we-to').innerText(), /to the wedding of Aanya & Aditya/);
         await pg.locator('.we-envelope').click();
       } else if (key === 'newyear') {                               // the New Year magazine: one tap opens the issue, then the cover
-        await pg.waitForSelector('.ny-open'); assert.match(await pg.locator('.ny-title').innerText(), /issue/i);
-        await pg.locator('.ny-open').click();
+        await pg.waitForSelector('.ny-hold'); assert.match(await pg.locator('.ny-title').innerText(), /cover of 20\d\d/i);
+        const hb = await pg.locator('.ny-hold').boundingBox();      // press and hold: the cover prints, then the flashes
+        await pg.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2); await pg.mouse.down();
+        await pg.waitForSelector('.ny-cover-scene', { timeout: 12000 }); await pg.mouse.up();
       } else if (key === 'iloveyou') {                              // the portrait: one tap on the heart, then the words write their face
         await pg.waitForSelector('.lo-heart'); assert.match(await pg.locator('.lo-title').innerText(), /I love you/);
         await pg.locator('.lo-heart').click();
@@ -482,7 +484,10 @@ try {
       await pg.addInitScript(g => { window.__g = g; }, { version: 3, id: 'a'.repeat(24), name: 'Priya', occasion: key, vibe: 'Cute', message: 'A few words for you.', sender: 'Ashu', photos: [], memories: [], voice: '', music: 'none', fun: 'none', server: true });
       await pg.goto(`${APP}/__harness`, { waitUntil: 'load' });
       const fr = pg.frameLocator('#f'); await fr.locator('#storyScene').waitFor({ timeout: 10000 });
-      await fr.locator('[data-story="light"]').click();
+      if (key === 'newyear') {                                    // the magazine prints while the button is held
+        const hb = await fr.locator('.ny-hold').boundingBox(); await pg.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2); await pg.mouse.down();
+        await fr.locator('.ny-cover-scene').waitFor({ timeout: 12000 }); await pg.mouse.up();
+      } else await fr.locator('[data-story="light"]').click();
       const picks = ['[data-v3="proposal-answer"][data-answer="yes"]:not([aria-pressed="true"])', '[data-v3="sorry-meter"]:not([disabled])', '.sorry-coupons:not(:has(.claimed)) [data-v3="coupon"]', '[data-v3="forgive-yes"]:not([disabled])', '.heart-notes:not(:has(.revealed)) [data-v3="heart-note"]', '.gratitude-petals:not(:has([aria-pressed="true"])) [data-v3="flower"]',
         '[data-story="blow"]:not(.extinguished):not([disabled])', '[data-story="open-gift"]:not(.opened):not([disabled])', '[data-v3="untie-ribbon"]:not(.opened):not([disabled])', '[data-v3="send-hug"]:not([disabled])',
         '[data-v3="reveal-question"]:not([disabled])', '#storyBook', '#storyScene .story-btn[data-story="next"]', '#storyScene .story-soft-skip[data-story="next"]', '#lpPlayer .lp-next:not([hidden])'];

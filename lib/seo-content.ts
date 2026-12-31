@@ -377,7 +377,7 @@ export const PAGES: Record<OccasionKey, OccasionPage> = {
       'Put them on the cover of a one-copy 2027 magazine: “Person of the year: You’re my 2027.” Twelve pages of promises, a letter, and a cover for their story.',
     introHeading: 'Make them the cover of your 2027',
     intro: [
-      'Add their name and a photo, and Kholona makes a magazine with one copy in the world: “The Riya issue”. Their face is on the cover, under a giant 2027, with one line: “Person of the year: You’re my 2027.”',
+      'Add their name and a photo, and Kholona makes a magazine with one copy in the world: “The Riya edition”. Their face is on the cover, under a giant 2027, with one line: “Person of the year: You’re my 2027.”',
       'Inside are twelve pages, one for each month, each with a promise from you. They turn by themselves like stories. The last page is your letter, and their cover saves as a 9:16 picture to post.',
     ],
     goodFor: [
