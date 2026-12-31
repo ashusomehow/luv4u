@@ -77,8 +77,8 @@ export const HERO: Record<OccasionKey, HeroCopy> = {
   },
   newyear: {
     headingHtml: 'Make them the cover<br>of your <em>2027.</em>',
-    lead: 'Their photo on the cover of a magazine made in one copy: “Person of the year: You’re my 2027.” Twelve pages of promises, a letter, and a cover to post.',
+    lead: 'Their photo on the cover of a one-copy 2027 magazine: “You’re my 2027.” Twelve months flow by, all with you, then one promise and one wish: stay exactly the same.',
     cta: 'Make their New Year card',
-    journey: ['Their magazine arrives, made in one copy', 'Their face on the cover: “You’re my 2027.”', 'Twelve pages, a promise for each month', 'A letter, and a cover to post'],
+    journey: ['They hold to print their one-copy cover', 'Their face on the cover: “You’re my 2027.”', 'Twelve months flow by, all with you', 'One promise, and one wish: stay exactly the same'],
   },
 };

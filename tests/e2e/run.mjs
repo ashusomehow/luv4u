@@ -403,8 +403,9 @@ try {
     const second = await Promise.all(['anniversary', 'thanks', 'congratulations', 'missyou', 'wedding', 'iloveyou', 'newyear'].map(play));
     const all = Object.fromEntries([...first, ...second].map((r, i) => [['birthday', 'love', 'apology', 'proposal', 'anniversary', 'thanks', 'congratulations', 'missyou', 'wedding', 'iloveyou', 'newyear'][i], r]));
     // the New Year magazine: the cover, then the twelve pages, and the last page offers their cover to save
-    assert.ok([...all.newyear.seen].some(c => c.includes('ny-cover-scene')) && [...all.newyear.seen].some(c => c.includes('ny-pages-scene')), 'newyear: showed the cover and the pages');
-    assert.match(await all.newyear.pg.locator('.ny-big').innerText(), /Riya, you’re my 20\d\d/, 'the ending names them');
+    assert.ok([...all.newyear.seen].some(c => c.includes('ny-cover-scene')) && [...all.newyear.seen].some(c => c.includes('ny-months-scene')) && [...all.newyear.seen].some(c => c.includes('ny-vow-scene')), 'newyear: showed the cover, the months and the promise');
+    assert.match(await all.newyear.pg.locator('.ny-big').innerText(), /Happy New Year, Riya/, 'the ending names them');
+    assert.match(await all.newyear.pg.locator('.ny-wish').innerText(), /stay\s+exactly the same/i, 'the wish: stay exactly the same');
     assert.equal(await all.newyear.pg.locator('[data-v3="ny-card"]').count(), 1, 'the last page offers their cover');
     // the I love you portrait: the words wrote their face (counted), and the ending keeps the portrait as a picture
     assert.ok([...all.iloveyou.seen].some(c => c.includes('love-portrait-scene')), 'iloveyou: played the portrait');

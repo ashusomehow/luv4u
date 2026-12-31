@@ -374,32 +374,32 @@ export const PAGES: Record<OccasionKey, OccasionPage> = {
   newyear: {
     metaTitle: '“You’re My 2027” Magazine Cover for Your Partner | Kholona',
     metaDescription:
-      'Put them on the cover of a one-copy 2027 magazine: “Person of the year: You’re my 2027.” Twelve pages of promises, a letter, and a cover for their story.',
+      'Put them on the cover of a one-copy 2027 magazine: “You’re my 2027.” Twelve months flow by, all with you, then one promise and one wish: stay exactly the same.',
     introHeading: 'Make them the cover of your 2027',
     intro: [
-      'Add their name and a photo, and Kholona makes a magazine with one copy in the world: “The Riya edition”. Their face is on the cover, under a giant 2027, with one line: “Person of the year: You’re my 2027.”',
-      'Inside are twelve pages, one for each month, each with a promise from you. They turn by themselves like stories. The last page is your letter, and their cover saves as a 9:16 picture to post.',
+      'Add their name and a photo. That’s all. Kholona makes a magazine with one copy in the world, and they hold a button to print it: their face on the cover, under a giant 2027, with one line: “You’re my 2027.”',
+      'Then the twelve months of the year flow by on a tear-off calendar, every one of them with you. One promise from you, and one New Year wish: that the two of you stay exactly the same. Their cover saves as a picture to post.',
     ],
     goodFor: [
       'Your partner, on the last night of the year or the first morning of the new one',
       'Long-distance couples who can’t ring in midnight together',
-      'Telling them what the next twelve months look like with them in it',
+      'Telling them the only thing you want from the new year is more of the two of you',
       'Someone who posts every New Year: their cover is ready for their story',
       'A first New Year together',
     ],
     starters: [
-      'Every new year, people make a list. Mine has one name on it.',
-      'I don’t need resolutions. I just need more of you, all twelve months.',
-      'Here’s to us: more laughs, more trips, more late nights, and you.',
+      'I’ll choose you, every single day of it.',
+      'I’ll hold your hand through all twelve months.',
+      'More trips, more late nights, more us.',
     ],
     tips: [
       { title: 'Pick a bright, close photo', body: 'Their face fills the cover, so a clear photo with good light looks most like a real magazine.' },
-      { title: 'Make a few promises yours', body: 'Twelve lines are written in. Change a few to things only the two of you would understand.' },
+      { title: 'Keep the promise short', body: 'One line is written in for you. Change it to something only the two of you would understand.' },
       { title: 'Send it before midnight', body: 'Until midnight it shows a small countdown to the new year, and it can be opened straight away.' },
     ],
     faqs: [
-      { q: 'What do they see?', a: 'A magazine with their photo on the cover, “You’re my 2027”, twelve pages of promises and your letter at the end.' },
-      { q: 'Do I have to write all twelve promises?', a: 'No. Twelve are already written in. Change any of them, or none.' },
+      { q: 'What do I need to fill in?', a: 'Just their name and a photo. The promise is written in for you, and you can change it.' },
+      { q: 'What do they see?', a: 'They hold to print a magazine with their photo on the cover, “You’re my 2027”, then the twelve months, your promise and your New Year wish.' },
       { q: 'Can they post it?', a: 'Yes. At the end they can save their cover as a 9:16 picture for their story.' },
       { q: 'Who can see our photo?', a: 'It is only shown to people with the gift’s link, and it is deleted when the gift is deleted.' },
     ],

@@ -5,7 +5,7 @@
 .experience[data-occasion=newyear] .vibe-room-doodles,.experience[data-occasion=newyear] .room-warmth,.experience[data-occasion=newyear] .room-wall,.experience[data-occasion=newyear] .room-lights,.experience[data-occasion=newyear] .room-decor,.experience[data-occasion=newyear] .room-vignette,.experience[data-occasion=newyear] .experience-brand,.experience[data-occasion=newyear] #storyProgress{display:none!important}
 .experience[data-occasion=newyear] .story-btn{background:#1b1712;color:#f6efe4;font-weight:700;box-shadow:0 14px 34px -16px #1b1712aa}
 .experience[data-occasion=newyear] .story-soft-skip{color:#8a7350}
-.ny-open-scene,.ny-cover-scene,.ny-pages-scene,.ny-final-scene{position:relative;text-align:center}
+.ny-open-scene,.ny-cover-scene,.ny-months-scene,.ny-vow-scene,.ny-final-scene{position:relative;text-align:center}
 
 /* ---- the cover ---- */
 .ny-cover{position:relative;container-type:inline-size;aspect-ratio:9/14;overflow:hidden;background:#0e0b10;color:#fff;border-radius:4px;text-align:left;font-family:'Cormorant Garamond',Georgia,serif}
@@ -75,43 +75,58 @@ html.ny-tilt .ny-cover .ny-mast,html.ny-tilt .ny-cover .ny-who h2 i{animation:no
 @keyframes ny-mast{from{opacity:0;letter-spacing:4cqw;filter:blur(6px)}to{opacity:1}}
 @keyframes ny-slide{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
 
-/* ---- the twelve pages ---- */
-.ny-bars{display:flex;gap:4px;width:min(88vw,400px);margin:0 auto 10px}
-.ny-bars i{flex:1;height:3px;border-radius:2px;background:#1b171222;overflow:hidden}
-.ny-bars b{display:block;width:0;height:100%;background:#b0893f}
-.ny-bars .done b{width:100%}
-.ny-bars .on b{animation:ny-fill 3.6s linear forwards}
-@keyframes ny-fill{to{width:100%}}
-.ny-page{position:relative;display:flex;flex-direction:column;width:min(88vw,400px);min-height:min(560px,calc(100dvh - 220px));margin:0 auto;padding:24px 24px 20px;border-radius:4px;background:#fffaf2;box-shadow:0 30px 60px -34px #0007,0 0 0 1px #1b171210;text-align:left}
-.ny-page.fwd{animation:ny-in-r .55s var(--ease) both}
-.ny-page.back{animation:ny-in-l .55s var(--ease) both}
-@keyframes ny-in-r{from{opacity:0;transform:perspective(900px) translateX(26px) rotateY(-10deg)}to{opacity:1;transform:none}}
-@keyframes ny-in-l{from{opacity:0;transform:perspective(900px) translateX(-26px) rotateY(10deg)}to{opacity:1;transform:none}}
-.ny-page header,.ny-letter header{display:flex;justify-content:space-between;font-size:10px;font-weight:600;letter-spacing:.26em;text-transform:uppercase;color:#9a7b4f}
-.ny-page .ny-no{margin:28px 0 0;font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:clamp(110px,32vw,150px);line-height:.8;color:#b0893f}
-.ny-page .ny-mo{margin:6px 0 22px;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:clamp(32px,9vw,40px);color:#1b1712}
-.ny-page .ny-pr{margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:clamp(28px,8vw,36px);line-height:1.14;color:#1b1712;overflow-wrap:anywhere}
-.ny-rule{height:1px;margin:26px 0 8px;background:#1b171226}
-.ny-sig{margin:6px 0 0;font-family:'Great Vibes',Georgia,serif;font-size:34px;line-height:1.1;color:#b0893f}
-.ny-page .ny-swipe{margin:auto 0 0;padding-top:16px;text-align:center;font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#9a7b4f}
-.ny-tap{position:absolute;top:0;bottom:56px;z-index:2;background:transparent;border:0;-webkit-tap-highlight-color:transparent}
-.ny-tap.prev{left:0;width:32%}.ny-tap.next{right:0;width:68%}
-.ny-skip{position:relative;z-index:3;margin-top:14px}
+/* ---- the months: a tear-off calendar, every page "with you" ---- */
+.ny-months-scene .ny-kicker{margin-bottom:18px}
+.ny-cal{position:relative;width:min(78vw,330px);aspect-ratio:4/5;margin:0 auto;cursor:pointer;-webkit-tap-highlight-color:transparent;outline:0;animation:we-rise .8s var(--ease) both}
+.ny-cal-top{position:absolute;left:-3%;right:-3%;top:-18px;height:34px;z-index:40;border-radius:8px;background:linear-gradient(#2a2420,#1b1712);box-shadow:0 8px 18px -8px #0009;display:flex;justify-content:space-around;align-items:center}
+.ny-cal-top i{width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3cf,#c9a45c 60%,#8a6a2e)}
+.ny-leaves{position:absolute;inset:0;border-radius:0 0 10px 10px;box-shadow:0 2px 0 #e8dcc6,0 4px 0 #efe5d3,0 6px 0 #e3d6bd,0 8px 0 #ece1cc,0 40px 60px -28px #0009}
+.ny-leaf{position:absolute;inset:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:26px 20px;border-radius:0 0 10px 10px;background:#fffaf2;text-align:center;transform-origin:8% 0;
+ background-image:radial-gradient(circle at 50% 0,#0000 3px,#fffaf2 3.5px);background-size:14px 10px;background-repeat:repeat-x;background-color:#fffaf2}
+.ny-leaf::before{content:attr(data-n);position:absolute;right:14px;bottom:-14px;font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:150px;line-height:1;color:transparent;-webkit-text-stroke:1px #b0893f40}
+.ny-leaf small{font-size:11px;font-weight:600;letter-spacing:.4em;color:#9a7b4f}
+.ny-leaf b{margin:14px 0 6px;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:500;font-size:clamp(46px,14vw,62px);line-height:1;color:#1b1712}
+.ny-leaf i{width:46px;height:1px;margin:10px 0 18px;background:#b0893f}
+.ny-leaf p{margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(24px,7vw,30px);line-height:1.2;color:#3b3226}
+.ny-leaf p em,.ny-leaf.is-last b{color:#b0893f}
+.ny-leaf.is-last{background:linear-gradient(160deg,#fffaf2,#f6ebd4)}
+.ny-leaf.is-last p em{font-family:'Great Vibes',Georgia,serif;font-style:normal;font-size:1.5em}
+.ny-leaf-sig{margin-top:16px;font-family:'Great Vibes',Georgia,serif;font-size:30px;color:#b0893f}
+.ny-leaf.torn{pointer-events:none;animation:ny-tear .7s cubic-bezier(.5,0,.75,.4) forwards;box-shadow:0 30px 40px -20px #0006}
+@keyframes ny-tear{0%{transform:none}18%{transform:rotate(calc(var(--r) * .3)) translateY(-8px)}100%{transform:translate(calc(var(--r) * 12),95vh) rotate(calc(var(--r) * 3.4));opacity:0}}
+.ny-cal-count{margin:24px 0 4px;font-size:12px;font-weight:600;letter-spacing:.2em;color:#9a7b4f;font-variant-numeric:tabular-nums}
+.ny-skip{position:relative;z-index:3}
 
-/* ---- the last page ---- */
+/* ---- the promise ---- */
+.ny-vow-scene{max-width:440px;margin:0 auto;padding:0 8px}
+.experience .story-scene .ny-vow{position:relative;margin:22px 0 18px;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:500;font-size:clamp(36px,10.5vw,48px);line-height:1.16;color:#1b1712;outline:0}
+.ny-quote{position:absolute;left:-4px;top:-62px;font-family:'Cormorant Garamond',Georgia,serif;font-style:normal;font-size:130px;line-height:1;color:#b0893f55}
+.ny-vw{display:inline-block;opacity:0;filter:blur(8px);transform:translateY(10px);animation:ny-word .9s var(--d) var(--ease) forwards}
+@keyframes ny-word{to{opacity:1;filter:none;transform:none}}
+.ny-vow-sig{opacity:0;animation:we-rise .8s var(--d) var(--ease) forwards}
+.ny-vow-scene .ny-turn{opacity:0;margin-top:26px;animation:we-rise .7s var(--d) var(--ease) forwards}
+
+/* ---- the wish: stay exactly the same ---- */
 .ny-fw{position:absolute;inset:-40px 0 0;width:100%;height:calc(100% + 40px);z-index:3;pointer-events:none}
-.ny-letter{position:relative;width:min(88vw,400px);margin:0 auto;padding:24px 24px 22px;border-radius:4px;background:#fffaf2;box-shadow:0 30px 60px -34px #0007,0 0 0 1px #1b171210;text-align:left;animation:ny-in-r .6s var(--ease) both}
-.experience .story-scene .ny-big{margin:22px 0 12px;font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:clamp(34px,9.6vw,42px);line-height:1.04;color:#1b1712;outline:0;overflow-wrap:anywhere}
-.ny-big em{font-family:'Great Vibes',Georgia,serif;font-style:normal;font-size:1.25em;color:#b0893f}
-.ny-note{margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-size:20px;line-height:1.5;color:#3b3226}
-.ny-keep{display:flex;align-items:center;gap:16px;margin:20px 0 0;padding:14px;border-radius:12px;background:#f3ead9}
+.ny-wish{position:relative;max-width:430px;margin:0 auto;padding:0 10px}
+.experience .story-scene .ny-big{margin:0 0 22px;font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:clamp(30px,8.6vw,38px);line-height:1.1;color:#1b1712;outline:0;overflow-wrap:anywhere;animation:we-rise .8s .2s var(--ease) both}
+.ny-big em{font-family:'Great Vibes',Georgia,serif;font-style:normal;font-size:1.35em;color:#b0893f}
+.ny-w{margin:0;opacity:0;animation:ny-word 1s var(--d) var(--ease) forwards;filter:blur(6px)}
+p.ny-w{font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(28px,8vw,34px);line-height:1.2;color:#3b3226}
+p.ny-w-big{margin:4px 0 14px;font-size:clamp(44px,13vw,58px);line-height:1}
+.ny-w-big em{font-family:'Great Vibes',Georgia,serif;font-style:normal;color:#b0893f;text-shadow:0 0 24px #f3d38a66}
+p.ny-sig.ny-w{font-family:'Great Vibes',Georgia,serif;font-size:36px;color:#b0893f}
+p.ny-w-small{font-size:19px;font-style:italic;letter-spacing:.02em;color:#6d5d47}
+p.ny-note{margin-top:14px;font-size:19px;line-height:1.5}
+.ny-sig{margin:10px 0 0;font-family:'Great Vibes',Georgia,serif;font-size:34px;line-height:1.1;color:#b0893f}
+.ny-keep{display:flex;align-items:center;gap:16px;margin:22px 0 0;padding:14px;border-radius:14px;background:#f3ead9;text-align:left}
 .ny-thumb{flex:none;width:78px;padding:4px;background:#fff;border-radius:4px;box-shadow:0 12px 24px -12px #0007;transform:rotate(-4deg)}
 .ny-keep p{margin:0 0 8px;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:17px;color:#3b3226}
 .ny-save{min-height:46px;padding:0 22px;border-radius:999px;background:linear-gradient(135deg,#e9cf8e,#b0893f);color:#1b1712;font-weight:700;font-size:15px;box-shadow:0 10px 24px -12px #b0893f}
 .ny-actions{display:grid;gap:8px;justify-items:center;margin-top:16px}
 .ny-actions .story-btn{width:100%}
 .ny-again{min-height:42px;color:#8a7350;font-size:14px}
-@media (prefers-reduced-motion:reduce){.ny-press,.ny-cover-wrap,.ny-cover .ny-mast,.ny-cover .ny-who h2 i,.ny-cover-scene *,.ny-page,.ny-letter,.ny-bars .on b{animation:none!important}.ny-flash{opacity:0}}
+@media (prefers-reduced-motion:reduce){.ny-press,.ny-cover-wrap,.ny-cover .ny-mast,.ny-cover .ny-who h2 i,.ny-cover-scene *,.ny-cal,.ny-vw,.ny-vow-sig,.ny-vow-scene .ny-turn,.ny-w,.ny-big{animation:none!important;opacity:1!important;filter:none!important;transform:none}.ny-leaf.torn{animation:none!important;display:none}}
 
 /* ---- the maker ---- */
 #creatorView.is-ny #giftForm>:not(#nyBuilder){display:none!important}
@@ -122,10 +137,8 @@ html.ny-tilt .ny-cover .ny-mast,html.ny-tilt .ny-cover .ny-who h2 i{animation:no
 .nb-photo-actions{display:grid;gap:8px}
 .nb-photo-actions p{margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:19px}
 .nb-photo-actions .lb-change{position:static}
-.nb-months{display:grid;gap:8px}
-.nb-month{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:8px}
-.nb-month span{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#9a7a3a}
-.nb-month .text-input{min-height:44px;font-size:15px}
+#nyVow{margin-bottom:10px}
+.nb .wb-chips .wb-chip{white-space:normal;text-align:left}
 /* written-in lines are real text, in ink, not grey placeholders */
 .nb .nb-filled{color:#1b1712;font-family:'Cormorant Garamond',Georgia,serif;font-size:18px;font-weight:500}
 .nb small i{font-style:normal;color:#2f7a4d;font-weight:600}

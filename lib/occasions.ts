@@ -132,8 +132,8 @@ export const OCCASIONS: Record<OccasionKey, Occasion> = {
     symbol: '✦',
     vibe: 'Elegant',
     title: 'You’re my new year',
-    description: 'Their photo on the cover of a magazine made in one copy: “Person of the year: You’re my 2027.” Twelve pages of promises, a letter, and a cover to post.',
-    seo: 'Put your partner on the cover of a one-copy 2027 magazine: “Person of the year: You’re my 2027.” Twelve pages of promises, a letter, and a cover for their Instagram story.',
+    description: 'Their photo on the cover of a one-copy 2027 magazine: “You’re my 2027.” Twelve months flow by, all with you, then one promise and one wish: stay exactly the same.',
+    seo: 'Put your partner on the cover of a one-copy 2027 magazine: “You’re my 2027.” Twelve months flow by, all with you, then one promise and one New Year wish: that you stay exactly the same.',
   },
 };
 
