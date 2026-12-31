@@ -76,9 +76,9 @@ export const HERO: Record<OccasionKey, HeroCopy> = {
     journey: ['Someone wrote “I love you” for you', 'The words become their face', 'A finger paints their colours back', 'Your note, and a picture to keep'],
   },
   newyear: {
-    headingHtml: 'Your new year.<br>Starts with<br><em>them.</em>',
-    lead: 'A gold-and-midnight card: the year flips over, “You’re my 2027.”, twelve months of promises, gold fireworks and a story card to post.',
+    headingHtml: 'Make them the cover<br>of your <em>2027.</em>',
+    lead: 'Their photo on the cover of a magazine made in one copy: “Person of the year: You’re my 2027.” Twelve pages of promises, a letter, and a cover to post.',
     cta: 'Make their New Year card',
-    journey: ['A sealed card, with a countdown to midnight', 'The year flips over: “You’re my 2027.”', 'Twelve months, twelve promises', 'Gold fireworks, your note and a story card'],
+    journey: ['Their magazine arrives, made in one copy', 'Their face on the cover: “You’re my 2027.”', 'Twelve pages, a promise for each month', 'A letter, and a cover to post'],
   },
 };

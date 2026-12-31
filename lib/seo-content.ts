@@ -372,19 +372,19 @@ export const PAGES: Record<OccasionKey, OccasionPage> = {
     related: ['love', 'anniversary', 'proposal'],
   },
   newyear: {
-    metaTitle: '“You’re My 2027” New Year Card for Your Partner | Kholona',
+    metaTitle: '“You’re My 2027” Magazine Cover for Your Partner | Kholona',
     metaDescription:
-      'A New Year card that says “You’re my 2027”: the year flips over, twelve months of promises, gold fireworks and a story card for Instagram. Ready in 2 minutes.',
-    introHeading: 'A New Year card that says “You’re my 2027”',
+      'Put them on the cover of a one-copy 2027 magazine: “Person of the year: You’re my 2027.” Twelve pages of promises, a letter, and a cover for their story.',
+    introHeading: 'Make them the cover of your 2027',
     intro: [
-      'Type their name and Kholona makes a card in midnight navy and champagne gold. Until midnight it counts down to the new year in India time, and it can be opened any time.',
-      'When they open it, the old year flips over to the new one on a split-flap board, then one line: “You’re my 2027.” Twelve months open one by one, each with a promise from you. It ends with gold fireworks, your note, and a story card they can post.',
+      'Add their name and a photo, and Kholona makes a magazine with one copy in the world: “The Riya issue”. Their face is on the cover, under a giant 2027, with one line: “Person of the year: You’re my 2027.”',
+      'Inside are twelve pages, one for each month, each with a promise from you. They turn by themselves like stories. The last page is your letter, and their cover saves as a 9:16 picture to post.',
     ],
     goodFor: [
       'Your partner, on the last night of the year or the first morning of the new one',
       'Long-distance couples who can’t ring in midnight together',
-      'Saying what the next twelve months look like with them in it',
-      'Someone who posts every New Year: their story card is ready',
+      'Telling them what the next twelve months look like with them in it',
+      'Someone who posts every New Year: their cover is ready for their story',
       'A first New Year together',
     ],
     starters: [
@@ -393,14 +393,14 @@ export const PAGES: Record<OccasionKey, OccasionPage> = {
       'Here’s to us: more laughs, more trips, more late nights, and you.',
     ],
     tips: [
-      { title: 'Make the promises yours', body: 'Twelve lines are written in. Change a few to things only the two of you would understand.' },
-      { title: 'Add a photo of you two', body: 'It sits in a gold arch on the story card they can post.' },
-      { title: 'Send it before midnight', body: 'They see a live countdown to the new year, and can open it straight away or wait for twelve.' },
+      { title: 'Pick a bright, close photo', body: 'Their face fills the cover, so a clear photo with good light looks most like a real magazine.' },
+      { title: 'Make a few promises yours', body: 'Twelve lines are written in. Change a few to things only the two of you would understand.' },
+      { title: 'Send it before midnight', body: 'Until midnight it shows a small countdown to the new year, and it can be opened straight away.' },
     ],
     faqs: [
-      { q: 'Can they open it before midnight?', a: 'Yes. Before midnight it shows a countdown to the new year, and they can open it whenever they like.' },
+      { q: 'What do they see?', a: 'A magazine with their photo on the cover, “You’re my 2027”, twelve pages of promises and your letter at the end.' },
       { q: 'Do I have to write all twelve promises?', a: 'No. Twelve are already written in. Change any of them, or none.' },
-      { q: 'Can they post it?', a: 'Yes. At the end they can save a 9:16 story card with “You’re my 2027”, their name and your photo.' },
+      { q: 'Can they post it?', a: 'Yes. At the end they can save their cover as a 9:16 picture for their story.' },
       { q: 'Who can see our photo?', a: 'It is only shown to people with the gift’s link, and it is deleted when the gift is deleted.' },
     ],
     related: ['love', 'iloveyou', 'anniversary'],

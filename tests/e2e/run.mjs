@@ -366,9 +366,9 @@ try {
         assert.equal(await pg.locator('.we-kicker').innerText(), 'THE SHARMA & VERMA FAMILIES', 'the envelope says who is inviting');
         assert.match(await pg.locator('.we-to').innerText(), /to the wedding of Aanya & Aditya/);
         await pg.locator('.we-envelope').click();
-      } else if (key === 'newyear') {                               // the New Year card: one tap on the gold seal, then the year flips over
-        await pg.waitForSelector('.ny-seal'); assert.match(await pg.locator('.ny-title').innerText(), /new year/i);
-        await pg.locator('.ny-seal').click();
+      } else if (key === 'newyear') {                               // the New Year magazine: one tap opens the issue, then the cover
+        await pg.waitForSelector('.ny-open'); assert.match(await pg.locator('.ny-title').innerText(), /issue/i);
+        await pg.locator('.ny-open').click();
       } else if (key === 'iloveyou') {                              // the portrait: one tap on the heart, then the words write their face
         await pg.waitForSelector('.lo-heart'); assert.match(await pg.locator('.lo-title').innerText(), /I love you/);
         await pg.locator('.lo-heart').click();
@@ -400,10 +400,10 @@ try {
     const first = await Promise.all(['birthday', 'love', 'apology', 'proposal'].map(play));
     const second = await Promise.all(['anniversary', 'thanks', 'congratulations', 'missyou', 'wedding', 'iloveyou', 'newyear'].map(play));
     const all = Object.fromEntries([...first, ...second].map((r, i) => [['birthday', 'love', 'apology', 'proposal', 'anniversary', 'thanks', 'congratulations', 'missyou', 'wedding', 'iloveyou', 'newyear'][i], r]));
-    // the New Year card: the year flipped, the line was said, the months opened, and the ending offers the story card
-    assert.ok([...all.newyear.seen].some(c => c.includes('ny-flip-scene')) && [...all.newyear.seen].some(c => c.includes('ny-year-scene')), 'newyear: flipped the year and showed the months');
+    // the New Year magazine: the cover, then the twelve pages, and the last page offers their cover to save
+    assert.ok([...all.newyear.seen].some(c => c.includes('ny-cover-scene')) && [...all.newyear.seen].some(c => c.includes('ny-pages-scene')), 'newyear: showed the cover and the pages');
     assert.match(await all.newyear.pg.locator('.ny-big').innerText(), /Riya, you’re my 20\d\d/, 'the ending names them');
-    assert.equal(await all.newyear.pg.locator('[data-v3="ny-card"]').count(), 1, 'the ending offers the story card');
+    assert.equal(await all.newyear.pg.locator('[data-v3="ny-card"]').count(), 1, 'the last page offers their cover');
     // the I love you portrait: the words wrote their face (counted), and the ending keeps the portrait as a picture
     assert.ok([...all.iloveyou.seen].some(c => c.includes('love-portrait-scene')), 'iloveyou: played the portrait');
     assert.match(await all.iloveyou.pg.locator('#lpCount').innerText(), /^Aditya wrote it \d[\d,]* times · 11 languages$/i, 'the count names who wrote it');

@@ -151,17 +151,17 @@ const OCCASIONS = {
  },
  newyear: {
   slug:'new-year',label:'You’re my new year',short:'New Year',symbol:'✦',art:'ribbon',vibe:'Elegant',group:'celebrate',
-  description:'A gold-and-midnight card: the year flips over, “You’re my 2027.”, twelve months of promises, gold fireworks and a story card to post.',
+  description:'Their photo on the cover of a magazine made in one copy: “Person of the year: You’re my 2027.” Twelve pages of promises, a letter, and a cover to post.',
   whisper:'For the person who is your whole next year.',
-  title:'Who is your<br><em>new year?</em>',intro:'Just their name. Twelve promises are already written in; change any.',
+  title:'Who is your<br><em>2027?</em>',intro:'Their name and a photo for the cover. Twelve promises are already written in; change any.',
   greeting:'Happy New Year,',eyebrow:'A new year, with you',portrait:'YOU’RE MY NEW YEAR',
-  opening:'Someone made<br>your <em>new year.</em>',welcome:'Twelve months, and every one of them is yours.',
-  path:['A sealed card, with a countdown to midnight','The year flips over: “You’re my 2027.”','Twelve months, twelve promises','Gold fireworks, your note and a story card'],
+  opening:'Your 2027 issue<br><em>has arrived.</em>',welcome:'There’s only one copy. It’s about you.',
+  path:['Their magazine arrives, made in one copy','Their face on the cover: “You’re my 2027.”','Twelve pages, a promise for each month','A letter, and a cover to post'],
   fallback:'Every new year, people make a list. Mine has one name on it. Happy New Year. ✦',
   finish:'Here’s to us, all year long.',
-  finalTitle:'Happy New Year.<br><em>You’re my year.</em>',noteLabel:'A New Year note',extras:'The flip, twelve promises, gold fireworks, your note and a story card are already included.',
+  finalTitle:'Happy New Year.<br><em>You’re my year.</em>',noteLabel:'A New Year note',extras:'The cover, twelve pages of promises, your letter and a cover to post are already included.',
   detailTitle:'Promises & photo',share:'your New Year card',cta:'Make their New Year card',
-  seo:'Make a “You’re my 2027” New Year card: the year flips over, twelve months of promises, gold fireworks and a story card for Instagram.'
+  seo:'Put them on the cover of a one-copy 2027 magazine: “Person of the year: You’re my 2027.” Twelve pages of promises, a letter and a cover for Instagram.'
  },
  iloveyou: {
   slug:'i-love-you',label:'I love you portrait',short:'I love you',symbol:'♥',art:'hearts',vibe:'Romantic',group:'love',
@@ -889,7 +889,7 @@ function buildScenes(g){
  else if(kind==='apology')list=['opening','welcome','meter','message','coupons',...core.filter(t=>t!=='message')];
  else if(kind==='wedding')list=['opening','invite'];
  else if(kind==='iloveyou')list=['opening','portrait'];
-  else if(kind==='newyear')list=['opening','nyflip','nyyear'];
+  else if(kind==='newyear')list=['opening','nycover','nypages'];
  else {const interaction={love:'hearts',anniversary:'storybook',thanks:'bouquet',congratulations:'ribbon',missyou:'distance'}[kind];list=['opening',...(interaction?[interaction]:[]),...core];}
  if(g.voice)list.push('voice');if(g.fun!=='none')list.push('fun');
  if(kind==='missyou'&&g.reunionMessage?.trim())list.push('reunion');
@@ -1217,7 +1217,7 @@ const track=(name,props,giftType)=>{try{if(window.kholonaTrack)window.kholonaTra
    show where people stop between opening the maker and creating. Only a step name and a short reason, never typed text. */
 const makerSteps=new Set();
 function makerStep(step,label=''){const kind=occasionKey(draft),k=kind+'|'+step+'|'+label;if(makerSteps.has(k))return;makerSteps.add(k);track('creator_step',label?{step,label}:{step},kind);}
-function blockReason(){if(nyOn())return !String(draft.name||'').trim()?'name':'other';if(loveOn())return !String(draft.name||'').trim()?'name':!draft.photos?.length?'photo':'other';if(wedOn()){const d=draft;return !String(d.name||'').trim()?'first_name':!String(d.partner||'').trim()?'second_name':!validStoryDateAny(d.weddingDate)?'date':wbSong.busy?'song_uploading':'other';}return !draft.name.trim()?'name':photoBusy?'photos_busy':mediaRecorder?'recording':'link';}
+function blockReason(){if(nyOn())return !String(draft.name||'').trim()?'name':!draft.photos?.length?'photo':'other';if(loveOn())return !String(draft.name||'').trim()?'name':!draft.photos?.length?'photo':'other';if(wedOn()){const d=draft;return !String(d.name||'').trim()?'first_name':!String(d.partner||'').trim()?'second_name':!validStoryDateAny(d.weddingDate)?'date':wbSong.busy?'song_uploading':'other';}return !draft.name.trim()?'name':photoBusy?'photos_busy':mediaRecorder?'recording':'link';}
 const inAppBrowser=/FBAN|FBAV|FB_IAB|Instagram|;\s*wv\)/i.test(navigator.userAgent||'');
 const isAndroid=/Android/i.test(navigator.userAgent||''),isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent||'');
 const realBrowserName=isIOS?'Safari':'Chrome';
@@ -2247,7 +2247,7 @@ function installOccasions(){
    case'wedding-card':saveWeddingCard(b);break;
    case'love-card':saveLoveCard(b);break;
     case'ny-card':saveNYCard(b);break;
-    case'ny-month':nyOpenMonth(+b.dataset.i);break;
+    case'ny-turn':nyTurn(+b.dataset.dir);break;
    case'guest-links':makeGuestLinks();break;
    case'guest-wa':openWhatsApp(weddingInviteText(publishedGift,guestLink(b.dataset.guest),b.dataset.guest));track('whatsapp_clicked',{guest:true});break;
    case'guest-copy':copyText(weddingInviteText(publishedGift,guestLink(b.dataset.guest),b.dataset.guest),'Copied '+b.dataset.guest+'’s invite. Paste it in their chat.');break;
@@ -2274,7 +2274,7 @@ function finishOccasionRender(type){
 function renderOccasionScene(type){
  if(gift.occasion==='wedding'&&['opening','invite','celebration'].includes(type)){renderWeddingScene(type,$('#storyScene'));finishOccasionRender(type);return true;}
  if(gift.occasion==='iloveyou'&&['opening','portrait','celebration'].includes(type)){renderLoveScene(type,$('#storyScene'));finishOccasionRender(type);return true;}
-  if(gift.occasion==='newyear'&&['opening','nyflip','nyyear','celebration'].includes(type)){renderNYScene(type,$('#storyScene'));finishOccasionRender(type);return true;}
+  if(gift.occasion==='newyear'&&['opening','nycover','nypages','celebration'].includes(type)){renderNYScene(type,$('#storyScene'));finishOccasionRender(type);return true;}
  const o=occasionOf(gift),name=e(gift.name),s=$('#storyScene');
  const custom=['welcome','hearts','bouquet','storybook','ribbon','distance','proposal','meter','coupons','forgive','reunion','hbd','wrapped'];
  if(!custom.includes(type)&&!(gift.occasion!=='birthday'&&['gift','celebration'].includes(type)))return false;
@@ -2543,7 +2543,7 @@ function adaptOccasionScene(type,s){
  $('#storyAnnouncement').textContent=type==='opening'?'Your little '+o.short.toLowerCase()+' is waiting.':o.label+': moment '+sceneIndex+' of '+(scenes.length-1)+'.';
 }
 
-const CAMPAIGN_HEADINGS={newyear:'Your new year.<br>Starts with<br><em>them.</em>',wedding:'Your big day.<br>An invite they’ll<br><em>remember.</em>',iloveyou:'I love you.<br>Written so many times<br>it became <em>you.</em>',birthday:'A birthday wish.<br>A whole little<br><em>world.</em>',proposal:'A brave question.<br>A little room for<br><em>butterflies.</em>',love:'No big occasion.<br>Just a whole lot of<br><em>love.</em>',apology:'A tiny sorry.<br>A very big<br><em>pleeease.</em>',anniversary:'Your little story.<br>Another lovely<br><em>chapter.</em>',thanks:'A little bouquet.<br>A whole lot of<br><em>thank you.</em>',congratulations:'Their little win.<br>A very well-earned<br><em>spotlight.</em>',missyou:'A paper hug.<br>For the one you<br><em>miss.</em>'};
+const CAMPAIGN_HEADINGS={newyear:'Make them the cover<br>of your <em>2027.</em>',wedding:'Your big day.<br>An invite they’ll<br><em>remember.</em>',iloveyou:'I love you.<br>Written so many times<br>it became <em>you.</em>',birthday:'A birthday wish.<br>A whole little<br><em>world.</em>',proposal:'A brave question.<br>A little room for<br><em>butterflies.</em>',love:'No big occasion.<br>Just a whole lot of<br><em>love.</em>',apology:'A tiny sorry.<br>A very big<br><em>pleeease.</em>',anniversary:'Your little story.<br>Another lovely<br><em>chapter.</em>',thanks:'A little bouquet.<br>A whole lot of<br><em>thank you.</em>',congratulations:'Their little win.<br>A very well-earned<br><em>spotlight.</em>',missyou:'A paper hug.<br>For the one you<br><em>miss.</em>'};
 function applyCampaign(key,keepTitle=false){
  if(!Object.hasOwn(OCCASIONS,key))return;const o=OCCASIONS[key];campaignOccasion=key;showView('home');
  $('#landingTitle').innerHTML=CAMPAIGN_HEADINGS[key];$('#landingLead').textContent=o.description;const b=$('#primaryCreate');b.removeAttribute('data-action');b.dataset.chooseOccasion=key;b.innerHTML=e(o.cta)+' '+icon('arrow');
@@ -3605,132 +3605,126 @@ const nyPromise=(g,i)=>String(g.promises?.[i]||'').trim()||NY_PROMISES[i];
 let nyTimers=[],nyFwStop=null;
 function nyClear(){nyTimers.forEach(t=>{clearTimeout(t);clearInterval(t);});nyTimers=[];nyFwStop?.();nyFwStop=null;}
 const nyLater=(fn,ms)=>{const t=setTimeout(fn,ms);nyTimers.push(t);return t;};
-function nyDust(n=26){return `<div class="ny-dust" aria-hidden="true">${[...Array(n)].map((_,i)=>`<i style="--x:${(i*37.7)%100}%;--y:${(i*53.3)%100}%;--d:${(i*.61)%6}s;--s:${1+(i%3)}px"></i>`).join('')}</div>`;}
-
+const nyName=g=>String((g||gift).name||'').trim()||'You';
+/* The cover, in one piece of HTML: sized in container units, so the envelope, the maker and the full cover are one design. */
+function nyCoverHTML(g,mini=false){
+ const y=nyYear(),photo=g.photos?.[0]?.src,name=e(nyName(g)),from=String(g.sender||'').trim();
+ return `<div class="ny-cover${photo?'':' is-plain'}${mini?' is-mini':''}">${photo?`<img class="ny-cover-img" src="${e(photo)}" alt="">`:`<div class="ny-cover-art" aria-hidden="true"><span>${name}</span></div>`}<i class="ny-cover-shade" aria-hidden="true"></i>
+  <div class="ny-mast">${y}</div><p class="ny-issue">The ${name} issue · No. 1 · One copy only</p>
+  <div class="ny-lines"><p><b>Inside</b>12 promises for 12 months</p><p><b>Exclusive</b>“${e(nyPromise(g,11))}”</p><p><b>Last page</b>A letter, unedited</p></div>
+  <div class="ny-who"><small>Person of the year</small><h2>You’re my<br><i>${y}.</i></h2>${from?`<p>— with love, ${e(from)}</p>`:''}</div>
+  <div class="ny-code" aria-hidden="true"><i></i><span>Priceless</span></div></div>`;
+}
 function renderNYOpening(s){
- const y=nyYear(),name=e(gift.name||'you');
+ const y=nyYear(),name=e(nyName()),from=String(gift.sender||'').trim();
  s.className='story-scene opening-scene ny-open-scene';
- s.innerHTML=`${nyDust()}<p class="ny-kicker">For ${name}</p><h1 class="ny-title" tabindex="-1">Someone made<br>your <em>new year.</em></h1><p class="ny-count" id="nyCount" aria-live="off"></p><button type="button" class="ny-seal" data-story="light" id="lightTrigger" aria-label="Open it"><span>${y}</span></button><p class="ny-hint" id="nyHint">Tap to open</p>`;
- $('#storyProgress').innerHTML='';$('#storyAnnouncement').textContent=`A New Year card for ${gift.name||'you'}. Tap to open it.`;
- const tick=()=>{const c=$('#nyCount'),h=$('#nyHint');if(!c)return;const left=nyMidnight(y)-Date.now();
-  if(left<=0){c.innerHTML=`It’s <b>${y}</b>. Happy New Year ✦`;if(h)h.textContent='Tap to open';return;}
+ s.innerHTML=`<p class="ny-kicker">For ${name}${from?` · from ${e(from)}`:''}</p><h1 class="ny-title" tabindex="-1">Your <em>${y}</em> issue<br>has arrived.</h1><p class="ny-sub">There’s only one copy. It’s about you.</p>
+  <div class="ny-env" aria-hidden="true">${nyCoverHTML(gift,true)}</div>
+  <button type="button" class="ny-open" data-story="light" id="lightTrigger">Open my issue →</button><p class="ny-count" id="nyCount" aria-live="off"></p>`;
+ $('#storyProgress').innerHTML='';$('#storyAnnouncement').textContent=`A magazine made for ${gift.name||'you'}. Tap to open it.`;
+ const tick=()=>{const c=$('#nyCount');if(!c)return;const left=nyMidnight(y)-Date.now();
+  if(left<=0){c.textContent=`Happy New Year ✦`;return;}
   const hh=Math.floor(left/36e5),mm=Math.floor(left/6e4)%60,ss=Math.floor(left/1e3)%60,p=v=>String(v).padStart(2,'0');
-  c.innerHTML=hh<48?`${y} arrives in <b>${p(hh)}:${p(mm)}:${p(ss)}</b>`:`For the first day of ${y}`;if(h)h.textContent=hh<48?'Open it now, or at midnight':'Tap to open';};
+  c.innerHTML=hh<48?`Midnight in <b>${p(hh)}:${p(mm)}:${p(ss)}</b>`:'';};
  tick();nyTimers.push(setInterval(tick,1000));
 }
 async function openNY(quick){
  const exp=$('#experience');transitionBusy=true;ensureAudio();startMusic();
- const b=$('.ny-seal');if(b){b.disabled=true;b.classList.add('is-open');}
- if(!quick&&!reducedMotion&&gift.motion!==false){sfx('pop');buzz([14,30,10]);await sleep(700);}
- nyClear();exp.classList.add('lit');$('meta[name="theme-color"]').content='#0b0f1f';
+ const b=$('.ny-open');if(b)b.disabled=true;$('.ny-env')?.classList.add('is-open');
+ if(!quick&&!reducedMotion&&gift.motion!==false){sfx('whoosh');buzz([14,30,10]);await sleep(650);}
+ nyClear();exp.classList.add('lit');$('meta[name="theme-color"]').content='#f6efe4';
  sceneIndex=1;renderScene();transitionBusy=false;
 }
-/* the split-flap board: the old year, then the last digits roll over to the new one */
-function renderNYFlip(s){
- const y=nyYear(),from=String(y-1),to=String(y);
- s.className='story-scene ny-flip-scene';
- s.innerHTML=`${nyDust()}<h1 class="sr-only" tabindex="-1">${from} becomes ${to}</h1><div class="ny-board" aria-hidden="true">${[...from].map(d=>`<span class="ny-flap"><b>${d}</b></span>`).join('')}</div>
-  <p class="ny-line ny-l1">Everyone gets a new year.</p><p class="ny-line ny-l2">I get <em>you.</em></p><p class="ny-pov">You’re my <b>${to}</b>.</p>
-  <button type="button" class="story-soft-skip" data-story="next">Continue</button>`;
- const flaps=[...s.querySelectorAll('.ny-flap')],token=experienceToken;
- const set=(i,v)=>{const f=flaps[i];if(!f)return;f.classList.remove('flip');void f.offsetWidth;f.firstElementChild.textContent=v;f.classList.add('flip');};
- if(reducedMotion){to.split('').forEach((d,i)=>set(i,d));}
- else{
-  let k=0;const roll=setInterval(()=>{if(token!==experienceToken){clearInterval(roll);return;}k++;
-   for(let i=2;i<4;i++)if(from[i]!==to[i]||i===3)set(i,k<9?String((+from[i]+k)%10):to[i]);
-   if(k%3===0)sfx('note',k);
-   if(k>=9){clearInterval(roll);to.split('').forEach((d,i)=>{if(flaps[i].firstElementChild.textContent!==d)set(i,d);});s.classList.add('is-new');chime('wish');buzz(14);}
-  },110);nyTimers.push(roll);
- }
- autoAdvance(reducedMotion?6000:8200,'nyflip');
+/* the cover: their face, "Person of the year: You're my 2027." */
+function renderNYCover(s){
+ s.className='story-scene ny-cover-scene';
+ s.innerHTML=`<h1 class="sr-only" tabindex="-1">${e(nyName())}, you’re my ${nyYear()}</h1><div class="ny-cover-wrap">${nyCoverHTML(gift)}<i class="ny-flash" aria-hidden="true"></i></div><button type="button" class="story-btn ny-turn" data-story="next">Open the issue →</button>`;
+ if(!reducedMotion&&gift.motion!==false){nyLater(()=>sfx('page'),120);nyLater(()=>{chime('wish');buzz(14);},900);}
+ autoAdvance(10000,'nycover');
 }
-/* twelve months: each one opens a promise; they play by themselves until a finger takes over */
-function renderNYYear(s){
- const y=nyYear(),g=gift;
- s.className='story-scene ny-year-scene';
- s.innerHTML=`${nyDust(18)}<p class="ny-kicker">Your ${y}, with me</p><h1 class="ny-h" tabindex="-1">Twelve months.<br><em>Twelve promises.</em></h1>
-  <div class="ny-reveal" id="nyReveal" aria-live="polite"><small>Tap a month</small><p>Every one of them is yours.</p></div>
-  <div class="ny-grid" role="group" aria-label="The twelve months">${NY_MONTHS.map((m,i)=>`<button type="button" class="ny-month" data-v3="ny-month" data-i="${i}" aria-label="${m}"><span>${m.slice(0,3)}</span></button>`).join('')}</div>
-  <p class="ny-progress" id="nyProg">0 of 12</p><button type="button" class="story-btn ny-next" data-story="next">One more thing →</button>`;
- const token=experienceToken;let auto=0,i=0;
- const play=()=>{if(token!==experienceToken||!s.classList.contains('is-auto'))return;nyOpenMonth(i++,true);if(i<12)auto=nyLater(play,1500);};
- s.classList.add('is-auto');auto=nyLater(play,reducedMotion?0:900);
+/* twelve pages, a promise for each month: they turn by themselves, a tap turns them sooner */
+function renderNYPages(s){
+ s.className='story-scene ny-pages-scene';
+ s.innerHTML=`<h1 class="sr-only" tabindex="-1">Twelve promises for ${nyYear()}</h1><div class="ny-bars" id="nyBars" aria-hidden="true"></div>
+  <article class="ny-page" id="nyPage" aria-live="polite"></article>
+  <button type="button" class="ny-tap prev" data-v3="ny-turn" data-dir="-1" aria-label="Previous month"></button><button type="button" class="ny-tap next" data-v3="ny-turn" data-dir="1" aria-label="Next month"></button>
+  <button type="button" class="story-soft-skip ny-skip" data-story="next">Skip to the letter</button>`;
+ s.dataset.i='-1';nyTurn(1,true);
 }
-function nyOpenMonth(i,auto=false){
- const s=$('#storyScene');if(!s?.classList.contains('ny-year-scene'))return;
- if(!auto)s.classList.remove('is-auto');
- const b=s.querySelector(`.ny-month[data-i="${i}"]`);if(!b)return;
- s.querySelectorAll('.ny-month.is-current').forEach(x=>x.classList.remove('is-current'));
- b.classList.add('is-open','is-current');
- const r=$('#nyReveal');if(r){r.classList.remove('show');void r.offsetWidth;r.innerHTML=`<small>${NY_MONTHS[i]}</small><p>${e(nyPromise(gift,i))}</p>`;r.classList.add('show');}
- const n=s.querySelectorAll('.ny-month.is-open').length,p=$('#nyProg');if(p)p.textContent=n===12?'All twelve, all yours ✦':`${n} of 12`;
- if(!auto){sfx('pop');buzz(8);}
- if(n===12){s.classList.add('is-done');if(!auto)chime('wish');autoAdvance(9000,'nyyear');}
+let nyPageT=0;
+function nyTurn(dir,auto=false){
+ const s=$('#storyScene');if(!s?.classList.contains('ny-pages-scene'))return;
+ clearTimeout(nyPageT);const i=Math.max(0,+s.dataset.i+dir);
+ if(i>11){goToScene(sceneIndex+1);return;}
+ s.dataset.i=String(i);const p=$('#nyPage'),name=e(nyName()),from=String(gift.sender||'').trim(),n=String(i+1).padStart(2,'0');
+ $('#nyBars').innerHTML=NY_MONTHS.map((_,k)=>`<i class="${k<i?'done':k===i?'on':''}"><b></b></i>`).join('');
+ p.classList.remove('fwd','back');void p.offsetWidth;
+ p.innerHTML=`<header><span>The ${name} issue</span><span>Page ${n} / 12</span></header><p class="ny-no">${n}</p><p class="ny-mo">${NY_MONTHS[i]}</p><p class="ny-pr">${e(nyPromise(gift,i))}</p><div class="ny-rule"></div>${from?`<p class="ny-sig">— ${e(from)}</p>`:''}<p class="ny-swipe">${i<11?`Tap for ${NY_MONTHS[i+1]} →`:'Tap for the letter →'}</p>`;
+ p.classList.add(dir<0?'back':'fwd');
+ if(!auto){sfx('page');buzz(6);}
+ nyPageT=nyLater(()=>nyTurn(1,true),reducedMotion?6000:3600);
 }
-/* the ending: a toast, gold fireworks, the note, and the story card */
+/* the last page: the letter, gold confetti, and their cover to post */
 function renderNYFinale(s){
- const y=nyYear(),photo=gift.photos?.[0]?.src,note=String(gift.message||'').trim()||personalize(NY_NOTES[0],gift);
+ const y=nyYear(),name=e(nyName()),from=String(gift.sender||'').trim(),note=String(gift.message||'').trim()||personalize(NY_NOTES[0],gift);
  s.className='story-scene celebration-scene ny-final-scene';
- s.innerHTML=`<canvas class="ny-fw" id="nyFw" aria-hidden="true"></canvas>${nyDust(14)}
-  <div class="ny-final">${photo?`<div class="ny-arch"><img src="${e(photo)}" alt=""></div>`:nyGlasses()}
-  <p class="ny-kicker">Happy New Year</p><h1 class="ny-big" tabindex="-1">${e(gift.name||'You')}, you’re my <span class="ny-foil">${y}</span></h1>
-  <p class="ny-note">${e(note).replace(/\n/g,'<br>')}</p>${gift.sender?`<p class="ny-sign">— ${e(gift.sender)}</p>`:''}
-  <div class="ny-actions"><button type="button" class="story-btn" data-story="next">Send a little reply ♡</button><button type="button" class="ny-save" data-v3="ny-card">Save our story card</button><button type="button" class="ny-again" data-story="replay">↻ Watch again</button></div></div>`;
- const t=experienceToken;finaleTimer=setTimeout(()=>{if(t!==experienceToken||scenes[sceneIndex]!=='celebration')return;sfx('fanfare');buzz([20,40,60]);},reducedMotion?0:600);
- if(!reducedMotion&&gift.motion!==false)nyFireworks($('#nyFw'));
+ s.innerHTML=`<canvas class="ny-fw" id="nyFw" aria-hidden="true"></canvas><div class="ny-letter"><header><span>The ${name} issue</span><span>The last page</span></header>
+  <h1 class="ny-big" tabindex="-1">${name}, you’re my <em>${y}</em>.</h1>
+  <p class="ny-note">${e(note).replace(/\n/g,'<br>')}</p>${from?`<p class="ny-sig">— ${e(from)}</p>`:''}
+  <div class="ny-keep"><div class="ny-thumb" aria-hidden="true">${nyCoverHTML(gift,true)}</div><div><p>Your cover, ready for your story.</p><button type="button" class="ny-save" data-v3="ny-card">Save my cover</button></div></div>
+  <div class="ny-actions"><button type="button" class="story-btn" data-story="next">Send a little reply ♡</button><button type="button" class="ny-again" data-story="replay">↻ Read it again</button></div></div>`;
+ const t=experienceToken;finaleTimer=setTimeout(()=>{if(t!==experienceToken||scenes[sceneIndex]!=='celebration')return;sfx('fanfare');buzz([20,40,60]);},reducedMotion?0:500);
+ if(!reducedMotion&&gift.motion!==false)nyConfetti($('#nyFw'));
 }
-function nyGlasses(){return `<svg class="ny-glasses" viewBox="0 0 160 120" aria-hidden="true"><g class="ny-gl l"><path d="M52 14h22l-3 34a8 8 0 0 1-16 0z"/><path d="M63 56v40M52 98h22"/></g><g class="ny-gl r"><path d="M86 14h22l-3 34a8 8 0 0 1-16 0z"/><path d="M97 56v40M86 98h22"/></g><path class="ny-spark" d="M80 4v10M74 8l12 2M86 6l-12 4"/></svg>`;}
-function nyFireworks(canvas){
- if(!canvas)return;const ctx=canvas.getContext('2d'),dpr=Math.min(2,devicePixelRatio||1);let W=0,H=0,alive=true,raf=0;
- const size=()=>{W=canvas.clientWidth;H=canvas.clientHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);};size();
- const parts=[],rand=seeded(String(gift.id||gift.name||'ny'));const cols=['#f7e7b4','#e8c97a','#fff6dc','#d9b25f'];
- const burst=(x,y)=>{const n=46+(rand()*20|0),sp=1.6+rand()*1.4,c=cols[(rand()*cols.length)|0];for(let i=0;i<n;i++){const a=i/n*Math.PI*2+rand()*.1;parts.push({x,y,vx:Math.cos(a)*sp*(.6+rand()*.5),vy:Math.sin(a)*sp*(.6+rand()*.5),l:1,c});}};
- let shots=0,next=0;
- const frame=t=>{if(!alive)return;if(t>next&&shots<9){burst(W*(.15+rand()*.7),H*(.05+rand()*.14));shots++;next=t+(shots<4?520:1100);}
-  ctx.globalCompositeOperation='destination-out';ctx.fillStyle='rgba(0,0,0,.22)';ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation='lighter';
-  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.025;p.vx*=.985;p.vy*=.985;p.l-=.011;if(p.l<=0){parts.splice(i,1);continue;}
-   ctx.globalAlpha=p.l*.85;ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,1.4,0,7);ctx.fill();}
-  if(shots>=9&&!parts.length){alive=false;return;}raf=requestAnimationFrame(frame);};
+function nyConfetti(canvas){
+ if(!canvas)return;const ctx=canvas.getContext('2d'),dpr=Math.min(2,devicePixelRatio||1),W=canvas.clientWidth,H=canvas.clientHeight;let alive=true,raf=0;
+ canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+ const r=seeded(String(gift.id||gift.name||'ny')),cols=['#c9a45c','#e8cf8f','#b8893d','#d9b25f','#f3e2b3'];
+ const bits=[...Array(110)].map(()=>({x:r()*W,y:-20-r()*H*.8,w:4+r()*6,h:8+r()*8,vy:1.4+r()*1.8,vx:(r()-.5)*.8,a:r()*6,va:(r()-.5)*.2,c:cols[(r()*cols.length)|0]}));
+ const frame=()=>{if(!alive)return;ctx.clearRect(0,0,W,H);let live=0;
+  for(const b of bits){b.y+=b.vy;b.x+=b.vx+Math.sin(b.y/30)*.4;b.a+=b.va;if(b.y<H+20)live++;ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.a);ctx.scale(1,Math.cos(b.a*1.7));ctx.fillStyle=b.c;ctx.fillRect(-b.w/2,-b.h/2,b.w,b.h);ctx.restore();}
+  if(!live){alive=false;return;}raf=requestAnimationFrame(frame);};
  raf=requestAnimationFrame(frame);nyFwStop=()=>{alive=false;cancelAnimationFrame(raf);};
 }
 function renderNYScene(type,s){
- nyClear();
+ nyClear();clearTimeout(nyPageT);
  if(type==='opening')return renderNYOpening(s);
- if(type==='nyflip')return renderNYFlip(s);
- if(type==='nyyear')return renderNYYear(s);
+ if(type==='nycover')return renderNYCover(s);
+ if(type==='nypages')return renderNYPages(s);
  if(type==='celebration')return renderNYFinale(s);
 }
-/* A 9:16 card for their story: "You're my 2027", the photo in an arch, their name. Made on this device. */
+/* Their cover as a 9:16 picture for their story. Made on this device. */
 async function saveNYCard(button){
- if(button.disabled)return;button.disabled=true;const label=button.textContent;button.textContent='Making your card…';
+ if(button.disabled)return;button.disabled=true;const label=button.textContent;button.textContent='Making your cover…';
  try{
   await Promise.all(['500 120px "Cormorant Garamond"','italic 500 80px "Cormorant Garamond"','80px "Great Vibes"'].map(f=>document.fonts?.load(f).catch(()=>{})));
   const y=String(nyYear()),W=1080,H=1920,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
-  const bg=x.createRadialGradient(W/2,H*.42,80,W/2,H*.5,H*.75);bg.addColorStop(0,'#18203f');bg.addColorStop(1,'#060912');x.fillStyle=bg;x.fillRect(0,0,W,H);
-  const r=seeded(y+(gift.name||''));for(let i=0;i<140;i++){x.globalAlpha=.15+r()*.5;x.fillStyle='#f3dfa6';x.beginPath();x.arc(r()*W,r()*H,.8+r()*1.8,0,7);x.fill();}x.globalAlpha=1;
-  const gold=(y0,y1)=>{const g=x.createLinearGradient(0,y0,0,y1);g.addColorStop(0,'#fbefc9');g.addColorStop(.45,'#d8b062');g.addColorStop(.6,'#b8893d');g.addColorStop(1,'#f4dfa4');return g;};
-  x.textAlign='center';
+  const name=nyName(),from=String(gift.sender||'').trim(),GOLD='#f3d38a',SERIF='"Cormorant Garamond", Georgia, serif',SANS='system-ui, -apple-system, sans-serif';
   const src=gift.photos?.[0]?.src;let img=null;if(src){try{img=await loadLoveImage(src);}catch{img=null;}}
-  const top=img?0:260;
-  x.fillStyle='#f4ecdc';x.font='italic 500 104px "Cormorant Garamond", Georgia, serif';x.fillText('You’re my',W/2,300+top);
-  x.fillStyle=gold(330+top,620+top);x.font='500 360px "Cormorant Garamond", Georgia, serif';x.fillText(y,W/2,610+top);
-  let ny=720;
-  if(img){const aw=560,ah=700,ax=(W-aw)/2,ay=ny,arch=()=>{x.beginPath();x.moveTo(ax,ay+ah);x.lineTo(ax,ay+aw/2);x.arc(ax+aw/2,ay+aw/2,aw/2,Math.PI,0);x.lineTo(ax+aw,ay+ah);x.closePath();};
-   x.save();arch();x.clip();const sc=Math.max(aw/img.naturalWidth,ah/img.naturalHeight);x.drawImage(img,ax+(aw-img.naturalWidth*sc)/2,ay+(ah-img.naturalHeight*sc)*.35,img.naturalWidth*sc,img.naturalHeight*sc);x.restore();
-   x.strokeStyle=gold(ay,ay+ah);x.lineWidth=4;arch();x.stroke();
-   x.save();x.translate(W/2,ay+ah/2);x.scale(1.06,1.045);x.translate(-W/2,-(ay+ah/2));x.lineWidth=1.5;x.globalAlpha=.6;arch();x.stroke();x.restore();
-   ny=ay+ah+150;}
-  else{ny=1260;x.strokeStyle='#d8b06288';x.lineWidth=2;for(let i=0;i<12;i++){const cx=W/2+(i%6-2.5)*120,cy=ny-120+(i<6?0:120);x.beginPath();x.arc(cx,cy,34,0,7);x.stroke();x.fillStyle='#f3dfa6';x.font='600 22px system-ui, sans-serif';x.fillText(NY_MONTHS[i].slice(0,3).toUpperCase(),cx,cy+8);}
-   x.fillStyle='#e9dcc0';x.font='italic 500 52px "Cormorant Garamond", Georgia, serif';x.fillText('Twelve months. All yours.',W/2,ny+130);ny+=330;}
-  x.fillStyle=gold(ny-110,ny+10);x.font='130px "Great Vibes", Georgia, serif';x.fillText(String(gift.name||'').slice(0,22),W/2,ny);
-  if(gift.sender){x.fillStyle='#f4ecdc';x.font='italic 500 50px "Cormorant Garamond", Georgia, serif';x.fillText('— from '+String(gift.sender).slice(0,28),W/2,ny+90);}
-  x.fillStyle='#8f8aa6';x.font='600 26px system-ui, sans-serif';x.letterSpacing='6px';x.fillText('MADE WITH KHOLONA.IN',W/2,H-80);
+  if(img){const sc=Math.max(W/img.naturalWidth,H/img.naturalHeight);x.drawImage(img,(W-img.naturalWidth*sc)/2,(H-img.naturalHeight*sc)*.3,img.naturalWidth*sc,img.naturalHeight*sc);}
+  else{const bg=x.createRadialGradient(W/2,H*.45,60,W/2,H*.5,H*.8);bg.addColorStop(0,'#3a2c33');bg.addColorStop(1,'#0e0b10');x.fillStyle=bg;x.fillRect(0,0,W,H);
+   x.textAlign='center';x.fillStyle=GOLD;x.font=`${name.length>9?150:200}px "Great Vibes", Georgia, serif`;x.fillText(name.slice(0,18),W/2,H*.5);}
+  let g=x.createLinearGradient(0,0,0,760);g.addColorStop(0,'rgba(0,0,0,.6)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,W,760);
+  g=x.createLinearGradient(0,H*.5,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.88)');x.fillStyle=g;x.fillRect(0,H*.5,W,H*.5);
+  x.textAlign='center';x.fillStyle='#fff';x.font=`500 430px ${SERIF}`;x.letterSpacing='-12px';x.fillText(y,W/2,400);x.letterSpacing='0px';
+  x.font=`600 27px ${SANS}`;x.letterSpacing='9px';x.globalAlpha=.92;x.fillText(`THE ${name.toUpperCase().slice(0,16)} ISSUE · NO. 1 · ONE COPY ONLY`,W/2,548);x.globalAlpha=1;
+  x.textAlign='left';let ly=720;
+  const wrap=(t,maxW,lh)=>{const words=String(t).split(/\s+/);let line='';for(const w of words){const test=line?line+' '+w:w;if(x.measureText(test).width>maxW&&line){x.fillText(line,70,ly);ly+=lh;line=w;}else line=test;}if(line){x.fillText(line,70,ly);ly+=lh;}};
+  if(img)for(const [k,v] of [['INSIDE','12 promises for 12 months'],['EXCLUSIVE','“'+nyPromise(gift,11)+'”'],['LAST PAGE','A letter, unedited']]){
+   x.fillStyle=GOLD;x.font=`700 24px ${SANS}`;x.letterSpacing='6px';x.fillText(k,70,ly);x.letterSpacing='0px';ly+=50;x.fillStyle='#fff';x.font=`500 44px ${SERIF}`;wrap(v,330,48);ly+=40;}
+  x.fillStyle=GOLD;x.font=`600 28px ${SANS}`;x.letterSpacing='9px';x.fillText('PERSON OF THE YEAR',70,H-520);x.letterSpacing='0px';
+  x.fillStyle='#fff';x.font=`500 150px ${SERIF}`;x.fillText('You’re my',62,H-370);
+  x.fillStyle=GOLD;x.font=`200px "Great Vibes", Georgia, serif`;x.fillText(y+'.',70,H-180);
+  if(from){x.fillStyle='#fff';x.globalAlpha=.9;x.font=`italic 500 50px ${SERIF}`;x.fillText('— with love, '+from.slice(0,26),70,H-95);x.globalAlpha=1;}
+  const bx=W-240;x.fillStyle='#fff';for(let i=0,px=bx;px<W-70;i++){const w=[3,6,2,4][i%4];x.fillRect(px,H-330,w,90);px+=w+[4,3,6,3][(i*7)%4];}
+  x.font=`600 20px ${SANS}`;x.letterSpacing='6px';x.fillText('PRICELESS',bx,H-208);
+  x.globalAlpha=.65;x.textAlign='right';x.font=`600 20px ${SANS}`;x.fillText('MADE WITH KHOLONA.IN',W-60,H-40);x.letterSpacing='0px';x.globalAlpha=1;
   const blob=await new Promise(res=>c.toBlob(res,'image/png'));if(!blob)throw new Error('No image');
-  const file=new File([blob],`you-are-my-${y}.png`,{type:'image/png'});track('story_card_saved',{kind:'newyear'});
+  const file=new File([blob],`${name.toLowerCase().replace(/[^a-z0-9]+/g,'-')||'my'}-${y}-cover.png`,{type:'image/png'});track('story_card_saved',{kind:'newyear'});
   if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:`You’re my ${y} ✦`});}catch(err){if(err.name!=='AbortError')downloadBlob(blob,file.name);}}
   else downloadBlob(blob,file.name);
   button.textContent='Saved ✦';
- }catch{button.textContent=label;toast('The card could not be made in this browser. A screenshot works too. ✦');}
+ }catch{button.textContent=label;toast('The cover could not be made in this browser. A screenshot works too. ✦');}
  finally{button.disabled=false;}
 }
 
@@ -3741,10 +3735,10 @@ function nyBuilderHTML(){
  const chip=(text,attrs)=>`<button type="button" class="wb-chip" ${attrs}>${text}</button>`;
  return `<div class="wb-card"><h3 class="wb-step"><span>1</span>Who is your ${y}?</h3>
   <label><small>Their name</small><input class="text-input" id="nyName" maxlength="40" autocomplete="off" autocapitalize="words" placeholder="e.g. Riya" value="${e(d.name||'')}"></label></div>
- <div class="wb-card"><h3 class="wb-step"><span>2</span>A photo of you two <small>Optional · it goes on their story card</small></h3>
+ <div class="wb-card"><h3 class="wb-step"><span>2</span>Their photo <small>It goes on the cover of their magazine</small></h3>
   <input type="file" id="nyFile" accept="image/jpeg,image/png,image/webp" hidden>
-  ${photo?`<div class="nb-photo"><div class="ny-arch"><img src="${e(photo)}" alt="Your photo"></div><div class="nb-photo-actions"><button type="button" class="lb-change" data-nb="photo">Change</button><button type="button" class="lb-change" data-nb="nophoto">Remove</button></div></div>`
-  :`<button type="button" class="lb-drop" data-nb="photo"><span class="lb-drop-icon" aria-hidden="true">📷</span><b>Add a photo</b><small>You two, or just them · it sits in a gold arch</small></button>`}</div>
+  ${photo?`<div class="nb-photo"><div class="nb-cover" id="nbCover">${nyCoverHTML(d,true)}</div><div class="nb-photo-actions"><p>Their cover</p><button type="button" class="lb-change" data-nb="photo">Change photo</button></div></div>`
+  :`<button type="button" class="lb-drop" data-nb="photo"><span class="lb-drop-icon" aria-hidden="true">📷</span><b>Add their photo</b><small>Them, or the two of you · a clear, bright photo looks best</small></button>`}</div>
  <div class="wb-card"><h3 class="wb-step"><span>3</span>Twelve promises for ${y} <small>Ready-made lines are in. Change any.</small></h3>
   <div class="nb-months">${NY_MONTHS.map((m,i)=>`<label class="nb-month"><span>${m.slice(0,3)}</span><input class="text-input" data-nb-month="${i}" maxlength="90" autocomplete="off" placeholder="${e(NY_PROMISES[i])}" value="${e(d.promises?.[i]||'')}"></label>`).join('')}</div></div>
  <div class="wb-card"><h3 class="wb-step"><span>4</span>A few words <small>Optional</small></h3>
@@ -3756,7 +3750,7 @@ function nyBuilderHTML(){
 function renderNYBuilder(){const box=$('#nyBuilder');if(!box)return;nbDrawnFor=draft;box.innerHTML=nyBuilderHTML();updateNYDock();}
 function updateNYDock(){
  const name=String(draft.name||'').trim();
- if($('#dockNote'))$('#dockNote').textContent=name?`You’re my ${nyYear()} · ${name}`:'Just their name. The rest is written in.';
+ if($('#dockNote'))$('#dockNote').textContent=name?`You’re my ${nyYear()} · ${name}`:'Their name and a photo. The rest is written in.';
  $('#dockPreview')&&($('#dockPreview').hidden=!name);
  const pr=$('#nbPrice');if(pr){const t=paymentsRequired?priceText():'';pr.hidden=!t;if(t)pr.innerHTML=`Making and previewing are free. You pay <strong>${e(t)}</strong> once, when you’re ready to send it.`;}
 }
@@ -3776,11 +3770,11 @@ function wireNYBuilder(box){
   else if(t.id==='nySender')d.sender=t.value;
   else return;
   $('#nbError').hidden=true;saveDraft();updateNYDock();
+  const cv=$('#nbCover');if(cv&&(['nyName','nySender'].includes(t.id)||t.dataset.nbMonth==='11'))cv.innerHTML=nyCoverHTML(d,true);
  });
  box.addEventListener('click',ev=>{
   const b=ev.target.closest('[data-nb]');if(!b)return;ev.preventDefault();const d=draft;
   if(b.dataset.nb==='photo'){$('#nyFile')?.click();return;}
-  if(b.dataset.nb==='nophoto'){d.photos=[];saveDraft();renderNYBuilder();return;}
   if(b.dataset.nb==='note'){d.message=personalize(NY_NOTES[+b.dataset.i],{name:String(d.name||'').trim()||'you'});const n=$('#nyNote');if(n)n.value=d.message;makerStep('n_note');saveDraft();}
  });
 }
@@ -3795,9 +3789,9 @@ function mountNYBuilder(){
  if(fresh)renderNYBuilder();else updateNYDock();
 }
 function nyReady(){
- const err=$('#nbError');if(String(draft.name||'').trim()){if(err)err.hidden=true;return true;}
- if(err){err.textContent='Add their name.';err.hidden=false;}
- const f=$('#nyName');if(f){f.scrollIntoView({behavior:reducedMotion?'auto':'smooth',block:'center'});f.focus?.({preventScroll:true});f.classList.remove('wb-shake');void f.offsetWidth;f.classList.add('wb-shake');}
+ const err=$('#nbError'),named=String(draft.name||'').trim();if(named&&draft.photos?.length){if(err)err.hidden=true;return true;}
+ if(err){err.textContent=named?'Add their photo. It’s the cover.':'Add their name.';err.hidden=false;}
+ const f=named?$('[data-nb="photo"]'):$('#nyName');if(f){f.scrollIntoView({behavior:reducedMotion?'auto':'smooth',block:'center'});f.focus?.({preventScroll:true});f.classList.remove('wb-shake');void f.offsetWidth;f.classList.add('wb-shake');}
  return false;
 }
 /* BOOT_V2 */

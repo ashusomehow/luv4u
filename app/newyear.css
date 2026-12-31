@@ -1,91 +1,108 @@
-/* "You're my 2027": midnight navy and champagne gold. A sealed card with a countdown, a split-flap year, twelve months
-   with a promise each, then gold fireworks, the note and a story card. The maker reuses the wedding maker's cards (wb-*). */
-.experience[data-occasion=newyear]{--scene:radial-gradient(120% 90% at 50% 28%,#1a2246 0%,#0d1229 55%,#070a16 100%);--gold:#e8d3a2;--gold2:#c9a45c;background:var(--scene);color:#f4ecdc}
-.experience[data-occasion=newyear] .vibe-room-doodles,.experience[data-occasion=newyear] .room-warmth,.experience[data-occasion=newyear] .room-wall,.experience[data-occasion=newyear] .room-lights,.experience[data-occasion=newyear] .room-decor,.experience[data-occasion=newyear] .room-vignette,.experience[data-occasion=newyear] .experience-brand{display:none!important}
-.experience[data-occasion=newyear] #storyProgress{filter:sepia(1) saturate(2.2) hue-rotate(-12deg) brightness(1.1)}
-.experience[data-occasion=newyear] .story-btn{background:linear-gradient(135deg,#f3dfa6,#c9a45c);color:#141a33;font-weight:700;box-shadow:0 14px 40px -14px #e8c97a88}
-.experience[data-occasion=newyear] .story-soft-skip{color:#cbbf9f}
-.ny-open-scene,.ny-flip-scene,.ny-year-scene,.ny-final-scene{position:relative;text-align:center;overflow:hidden}
+/* "You're my 2027": a magazine made in one copy. Cream paper, ink type, gold. Their photo is the cover ("Person of the year:
+   You're my 2027."), twelve pages carry a promise each, the last page is the letter, and the cover saves for their story.
+   The cover is sized in container units, so the envelope, the maker and the full cover are one design. */
+.experience[data-occasion=newyear]{background:radial-gradient(120% 80% at 50% 20%,#fbf6ee,#f1e8da 70%,#e9dfcf);color:#1b1712}
+.experience[data-occasion=newyear] .vibe-room-doodles,.experience[data-occasion=newyear] .room-warmth,.experience[data-occasion=newyear] .room-wall,.experience[data-occasion=newyear] .room-lights,.experience[data-occasion=newyear] .room-decor,.experience[data-occasion=newyear] .room-vignette,.experience[data-occasion=newyear] .experience-brand,.experience[data-occasion=newyear] #storyProgress{display:none!important}
+.experience[data-occasion=newyear] .story-btn{background:#1b1712;color:#f6efe4;font-weight:700;box-shadow:0 14px 34px -16px #1b1712aa}
+.experience[data-occasion=newyear] .story-soft-skip{color:#8a7350}
+.ny-open-scene,.ny-cover-scene,.ny-pages-scene,.ny-final-scene{position:relative;text-align:center}
 
-/* gold dust */
-.ny-dust{position:absolute;inset:0;pointer-events:none}
-.ny-dust i{position:absolute;left:var(--x);top:var(--y);width:var(--s);height:var(--s);border-radius:50%;background:#f3dfa6;opacity:.0;animation:ny-twinkle 6s ease-in-out infinite;animation-delay:calc(var(--d) * -1)}
-@keyframes ny-twinkle{0%,100%{opacity:0;transform:translateY(0)}50%{opacity:.7;transform:translateY(-14px)}}
+/* ---- the cover ---- */
+.ny-cover{position:relative;container-type:inline-size;aspect-ratio:9/14;overflow:hidden;background:#0e0b10;color:#fff;border-radius:4px;text-align:left;font-family:'Cormorant Garamond',Georgia,serif}
+.ny-cover .ny-cover-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+.ny-cover .ny-cover-shade{position:absolute;inset:0;background:linear-gradient(#000a,#0000 34%,#0000 50%,#000d)}
+.ny-cover .ny-cover-art{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(80% 55% at 50% 50%,#46333b,#120d12 75%)}
+.ny-cover .ny-cover-art span{font-family:'Great Vibes',Georgia,serif;font-size:21cqw;line-height:1;color:#f3d38a;max-width:90%;text-align:center;overflow-wrap:anywhere;transform:rotate(-6deg);text-shadow:0 0 6cqw #f3d38a55}
+.ny-cover .ny-mast{position:absolute;top:2cqw;left:0;right:0;text-align:center;font-weight:500;font-size:36cqw;line-height:.95;letter-spacing:-1.2cqw;color:#fff}
+.ny-cover .ny-issue{position:absolute;top:41.5cqw;left:0;right:0;margin:0;text-align:center;font-family:system-ui,-apple-system,sans-serif;font-size:2.5cqw;font-weight:600;letter-spacing:1cqw;text-transform:uppercase;color:#fff;opacity:.92}
+.ny-cover .ny-lines{position:absolute;left:5cqw;top:59cqw;width:42cqw}
+.ny-cover .ny-lines p{margin:0 0 3.6cqw;font-size:4.8cqw;line-height:1.08;color:#fff}
+.ny-cover .ny-lines b{display:block;margin-bottom:.8cqw;font-family:system-ui,-apple-system,sans-serif;font-size:2.4cqw;font-weight:700;letter-spacing:.6cqw;text-transform:uppercase;color:#f3d38a}
+.ny-cover .ny-who{position:absolute;left:5cqw;right:28cqw;bottom:6cqw}
+.ny-cover .ny-who small{font-family:system-ui,-apple-system,sans-serif;font-size:2.7cqw;font-weight:600;letter-spacing:.9cqw;text-transform:uppercase;color:#f3d38a}
+.ny-cover .ny-who h2{margin:1.6cqw 0 1cqw;font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:13.5cqw;line-height:.92;color:#fff;letter-spacing:0}
+.ny-cover .ny-who h2 i{font-family:'Great Vibes',Georgia,serif;font-style:normal;font-size:1.3em;line-height:.9;color:#f3d38a}
+.ny-cover .ny-who p{margin:0;font-style:italic;font-size:4.6cqw;color:#fff;opacity:.92}
+.ny-cover .ny-code{position:absolute;right:5cqw;bottom:6cqw;width:17cqw}
+.ny-cover .ny-code i{display:block;height:8cqw;background:repeating-linear-gradient(90deg,#fff 0 .45cqw,#0000 .45cqw 1cqw,#fff 1cqw 1.4cqw,#0000 1.4cqw 1.8cqw,#fff 1.8cqw 2.5cqw,#0000 2.5cqw 3.1cqw)}
+.ny-cover .ny-code span{display:block;margin-top:1cqw;font-family:system-ui,-apple-system,sans-serif;font-size:1.9cqw;font-weight:600;letter-spacing:.5cqw;text-transform:uppercase;color:#fff}
+.ny-cover.is-mini .ny-lines,.ny-cover.is-mini .ny-code,.ny-cover.is-plain .ny-lines{display:none}
+.ny-cover.is-mini .ny-who{right:5cqw}
 
-.ny-kicker{position:relative;font-size:12px;letter-spacing:.32em;text-transform:uppercase;color:#cbb88d;margin:0 0 6px;animation:we-rise .8s var(--ease) both}
-.experience .story-scene .ny-title{position:relative;font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:clamp(40px,11.5vw,60px);line-height:1.05;letter-spacing:-.5px;color:#f7f0e2;margin:4px 0 10px;outline:0;animation:we-rise .8s .1s var(--ease) both}
-.ny-title em,.ny-h em,.ny-line em{font-style:italic;background:linear-gradient(100deg,#fbefc9,#d8b062 45%,#f4dfa4);-webkit-background-clip:text;background-clip:text;color:transparent}
-.ny-count{position:relative;min-height:24px;font-size:14px;letter-spacing:.06em;color:#d9ccaa;font-variant-numeric:tabular-nums;animation:we-rise .8s .2s var(--ease) both}
-.ny-count b{color:#f3dfa6;font-weight:700;letter-spacing:.08em}
-.ny-seal{position:relative;width:132px;height:132px;margin:26px auto 8px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 28%,#fff3cf,#e2c27b 45%,#a77b34 100%);box-shadow:0 0 0 1px #f3dfa655,0 0 0 12px #e8d3a214,0 22px 60px -14px #e8c97a99;animation:ny-breathe 2.6s ease-in-out infinite}
-.ny-seal span{font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:34px;letter-spacing:.04em;color:#3a2a10}
-.ny-seal.is-open{animation:ny-pop .7s ease-out forwards}
-@keyframes ny-breathe{0%,55%,100%{transform:scale(1)}25%{transform:scale(1.06)}}
-@keyframes ny-pop{to{transform:scale(1.9);opacity:0}}
-.ny-hint{position:relative;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:19px;color:#e6d8b5;animation:we-blink 2.4s 1.2s ease-in-out infinite}
+/* ---- the envelope ---- */
+.ny-kicker{position:relative;margin:0 0 8px;font-size:11px;font-weight:600;letter-spacing:.32em;text-transform:uppercase;color:#9a7b4f;animation:we-rise .8s var(--ease) both}
+.experience .story-scene .ny-title{position:relative;margin:4px 0 6px;font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:clamp(38px,11vw,50px);line-height:1.02;letter-spacing:-.3px;color:#1b1712;outline:0;animation:we-rise .8s .1s var(--ease) both}
+.ny-title em{font-style:italic;color:#b0893f}
+.ny-sub{margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:19px;color:#6d5d47;animation:we-rise .8s .2s var(--ease) both}
+.ny-env{width:min(52vw,210px);margin:26px auto 24px;padding:7px;background:#fff;border-radius:6px;box-shadow:0 30px 60px -22px #0008;transform:rotate(-4deg);animation:ny-env-in 1s .25s var(--ease) both,ny-float 4s 1.3s ease-in-out infinite}
+.ny-env.is-open{animation:none;transform:scale(1.5) rotate(0);opacity:0;transition:transform .6s var(--ease),opacity .6s}
+@keyframes ny-env-in{from{opacity:0;transform:translateY(30px) rotate(-10deg) scale(.9)}to{opacity:1;transform:rotate(-4deg)}}
+@keyframes ny-float{0%,100%{transform:rotate(-4deg) translateY(0)}50%{transform:rotate(-3deg) translateY(-6px)}}
+.ny-open{min-height:54px;padding:0 34px;border-radius:999px;background:#1b1712;color:#f6efe4;font-size:16px;font-weight:700;letter-spacing:.02em;box-shadow:0 16px 34px -14px #1b1712aa;animation:we-rise .8s .5s var(--ease) both}
+.ny-open:active{transform:scale(.97)}
+.ny-count{min-height:20px;margin:14px 0 0;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#9a7b4f;font-variant-numeric:tabular-nums}
+.ny-count b{color:#1b1712}
 
-/* the split-flap year */
-.ny-board{position:relative;display:flex;gap:8px;justify-content:center;margin:0 0 26px;perspective:600px}
-.ny-flap{position:relative;width:clamp(58px,17vw,76px);height:clamp(84px,24vw,108px);border-radius:10px;background:linear-gradient(#161d3a 0 50%,#10162e 50% 100%);box-shadow:0 0 0 1px #e8d3a22b,0 18px 40px -18px #000;display:grid;place-items:center;overflow:hidden}
-.ny-flap::after{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:#070a16;box-shadow:0 1px 0 #ffffff10}
-.ny-flap b{font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:clamp(56px,16vw,76px);line-height:1;background:linear-gradient(#fbefc9,#d8b062 55%,#b8893d);-webkit-background-clip:text;background-clip:text;color:transparent}
-.ny-flap.flip{animation:ny-flip .22s ease-out}
-@keyframes ny-flip{0%{transform:rotateX(70deg);filter:brightness(1.6)}100%{transform:rotateX(0)}}
-.ny-flip-scene.is-new .ny-flap{box-shadow:0 0 0 1px #f3dfa688,0 0 40px -6px #e8c97a88,0 18px 40px -18px #000;transition:box-shadow .6s}
-.ny-line{position:relative;margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(26px,7.4vw,34px);line-height:1.2;color:#efe6d2;opacity:0}
-.ny-flip-scene .ny-l1{animation:we-rise .9s 1.5s var(--ease) forwards}
-.ny-flip-scene .ny-l2{animation:we-rise .9s 2.5s var(--ease) forwards}
-.ny-pov{position:relative;margin:22px 0 18px;font-family:'Great Vibes',Georgia,serif;font-size:clamp(46px,13vw,62px);line-height:1.05;color:#f3dfa6;opacity:0;text-shadow:0 0 30px #e8c97a55;animation:we-rise 1s 3.7s var(--ease) forwards}
-.ny-pov b{font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:.9em;letter-spacing:.02em}
-.ny-flip-scene .story-soft-skip{opacity:0;animation:we-rise .6s 4.8s var(--ease) forwards}
+/* ---- the cover, full size ---- */
+.ny-cover-wrap{position:relative;width:min(84vw,380px,calc((100dvh - 210px) * 9 / 14));margin:0 auto 18px;box-shadow:0 40px 80px -30px #000a;border-radius:4px;animation:ny-drop .9s var(--ease) both}
+.ny-flash{position:absolute;inset:0;border-radius:4px;background:#fff;pointer-events:none;animation:ny-flash .7s .05s ease-out both}
+@keyframes ny-drop{from{opacity:0;transform:translateY(-24px) scale(1.06)}to{opacity:1;transform:none}}
+@keyframes ny-flash{from{opacity:.95}to{opacity:0}}
+.ny-cover-scene .ny-mast{animation:ny-mast 1.1s .3s var(--ease) both}
+.ny-cover-scene .ny-issue{animation:we-rise .8s .8s var(--ease) both}
+.ny-cover-scene .ny-lines p{animation:ny-slide .7s var(--ease) both}
+.ny-cover-scene .ny-lines p:nth-child(1){animation-delay:1.1s}.ny-cover-scene .ny-lines p:nth-child(2){animation-delay:1.3s}.ny-cover-scene .ny-lines p:nth-child(3){animation-delay:1.5s}
+.ny-cover-scene .ny-who{animation:we-rise .9s 1.8s var(--ease) both}
+.ny-cover-scene .ny-turn{animation:we-rise .6s 2.4s var(--ease) both}
+@keyframes ny-mast{from{opacity:0;letter-spacing:4cqw;filter:blur(6px)}to{opacity:1}}
+@keyframes ny-slide{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
 
-/* twelve months */
-.experience .story-scene .ny-h{position:relative;font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:clamp(32px,9vw,44px);line-height:1.08;color:#f7f0e2;margin:2px 0 14px;outline:0;animation:we-rise .8s var(--ease) both}
-.ny-reveal{position:relative;min-height:112px;max-width:420px;margin:0 auto 16px;padding:16px 20px;border-radius:18px;border:1px solid #e8d3a233;background:linear-gradient(180deg,#ffffff0a,#ffffff03);display:grid;align-content:center;gap:6px}
-.ny-reveal small{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:#cbb88d}
-.ny-reveal p{margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:clamp(22px,6.2vw,27px);line-height:1.25;color:#fbf3e0}
-.ny-reveal.show{animation:ny-in .5s var(--ease)}
-@keyframes ny-in{from{opacity:0;transform:translateY(8px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
-.ny-grid{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:420px;margin:0 auto}
-.ny-month{min-height:50px;border-radius:12px;border:1px solid #e8d3a238;background:#ffffff06;color:#d9ccaa;font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;transition:background .35s,color .35s,transform .2s,box-shadow .35s}
-.ny-month:active{transform:scale(.96)}
-.ny-month.is-open{background:linear-gradient(135deg,#f3dfa6,#c9a45c);color:#141a33;border-color:transparent}
-.ny-month.is-current{box-shadow:0 0 0 2px #fff4d6,0 8px 26px -8px #e8c97aaa}
-.ny-progress{position:relative;margin:14px 0 10px;font-size:13px;letter-spacing:.08em;color:#cbb88d}
-.ny-next{opacity:0;animation:we-rise .6s 1.6s var(--ease) forwards}
+/* ---- the twelve pages ---- */
+.ny-bars{display:flex;gap:4px;width:min(88vw,400px);margin:0 auto 10px}
+.ny-bars i{flex:1;height:3px;border-radius:2px;background:#1b171222;overflow:hidden}
+.ny-bars b{display:block;width:0;height:100%;background:#b0893f}
+.ny-bars .done b{width:100%}
+.ny-bars .on b{animation:ny-fill 3.6s linear forwards}
+@keyframes ny-fill{to{width:100%}}
+.ny-page{position:relative;display:flex;flex-direction:column;width:min(88vw,400px);min-height:min(560px,calc(100dvh - 220px));margin:0 auto;padding:24px 24px 20px;border-radius:4px;background:#fffaf2;box-shadow:0 30px 60px -34px #0007,0 0 0 1px #1b171210;text-align:left}
+.ny-page.fwd{animation:ny-in-r .55s var(--ease) both}
+.ny-page.back{animation:ny-in-l .55s var(--ease) both}
+@keyframes ny-in-r{from{opacity:0;transform:perspective(900px) translateX(26px) rotateY(-10deg)}to{opacity:1;transform:none}}
+@keyframes ny-in-l{from{opacity:0;transform:perspective(900px) translateX(-26px) rotateY(10deg)}to{opacity:1;transform:none}}
+.ny-page header,.ny-letter header{display:flex;justify-content:space-between;font-size:10px;font-weight:600;letter-spacing:.26em;text-transform:uppercase;color:#9a7b4f}
+.ny-page .ny-no{margin:28px 0 0;font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:clamp(110px,32vw,150px);line-height:.8;color:#b0893f}
+.ny-page .ny-mo{margin:6px 0 22px;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:clamp(32px,9vw,40px);color:#1b1712}
+.ny-page .ny-pr{margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:clamp(28px,8vw,36px);line-height:1.14;color:#1b1712;overflow-wrap:anywhere}
+.ny-rule{height:1px;margin:26px 0 8px;background:#1b171226}
+.ny-sig{margin:6px 0 0;font-family:'Great Vibes',Georgia,serif;font-size:34px;line-height:1.1;color:#b0893f}
+.ny-page .ny-swipe{margin:auto 0 0;padding-top:16px;text-align:center;font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#9a7b4f}
+.ny-tap{position:absolute;top:0;bottom:56px;z-index:2;background:transparent;border:0;-webkit-tap-highlight-color:transparent}
+.ny-tap.prev{left:0;width:32%}.ny-tap.next{right:0;width:68%}
+.ny-skip{position:relative;z-index:3;margin-top:14px}
 
-/* the ending */
-.ny-fw{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.ny-final{position:relative;z-index:1;text-shadow:0 2px 18px #070a16;display:grid;justify-items:center;gap:6px;padding:0 6px;animation:we-rise .9s var(--ease) both}
-.ny-arch{width:150px;aspect-ratio:4/5;border-radius:999px 999px 14px 14px;overflow:hidden;box-shadow:0 0 0 2px #d8b062,0 0 0 8px #0d1229,0 0 0 9px #d8b06277,0 24px 60px -20px #000;margin:0 0 12px}
-.ny-arch img{width:100%;height:100%;object-fit:cover;display:block}
-.ny-glasses{width:132px;height:100px;margin:0 0 8px}
-.ny-glasses path{fill:none;stroke:#e8d3a2;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.ny-gl{transform-box:fill-box;transform-origin:50% 100%}
-.ny-gl.l{animation:ny-clink-l 1.2s .3s var(--ease) both}
-.ny-gl.r{animation:ny-clink-r 1.2s .3s var(--ease) both}
-@keyframes ny-clink-l{0%{transform:translateX(-18px) rotate(-14deg)}70%{transform:translateX(5px) rotate(6deg)}100%{transform:translateX(3px) rotate(4deg)}}
-@keyframes ny-clink-r{0%{transform:translateX(18px) rotate(14deg)}70%{transform:translateX(-5px) rotate(-6deg)}100%{transform:translateX(-3px) rotate(-4deg)}}
-.ny-spark{opacity:0;animation:ny-spark .6s 1.1s ease-out both}
-@keyframes ny-spark{0%{opacity:0;transform:scale(.4)}40%{opacity:1}100%{opacity:0;transform:scale(1.3)}}
-.experience .story-scene .ny-big{font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:clamp(30px,8.4vw,42px);line-height:1.12;color:#f7f0e2;margin:0 0 8px;outline:0;overflow-wrap:anywhere}
-.ny-foil{display:inline-block;font-size:1.3em;background:linear-gradient(100deg,#fbefc9,#d8b062 40%,#fff4d6 50%,#c9a45c 62%,#f4dfa4);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:ny-foil 3.2s linear infinite}
-@keyframes ny-foil{from{background-position:120% 0}to{background-position:-100% 0}}
-.ny-note{max-width:420px;margin:2px auto 0;font-family:'Cormorant Garamond',Georgia,serif;font-size:20px;line-height:1.5;color:#ece2cc}
-.ny-sign{margin:6px 0 0;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:19px;color:#d9ccaa}
-.ny-actions{display:grid;gap:10px;justify-items:center;margin-top:18px}
-.ny-actions .story-btn{min-width:250px}
-.ny-save{min-height:46px;padding:10px 22px;border-radius:999px;border:1px solid #d8b062;color:#f3dfa6;font-weight:600;background:transparent}
-.ny-again{min-height:44px;color:#b9ad8f;font-size:14px}
-@media (prefers-reduced-motion:reduce){.ny-dust i,.ny-seal,.ny-hint,.ny-foil,.ny-gl,.ny-spark{animation:none!important}.ny-line,.ny-pov,.ny-next,.ny-flip-scene .story-soft-skip{opacity:1;animation:none!important}}
+/* ---- the last page ---- */
+.ny-fw{position:absolute;inset:-40px 0 0;width:100%;height:calc(100% + 40px);z-index:3;pointer-events:none}
+.ny-letter{position:relative;width:min(88vw,400px);margin:0 auto;padding:24px 24px 22px;border-radius:4px;background:#fffaf2;box-shadow:0 30px 60px -34px #0007,0 0 0 1px #1b171210;text-align:left;animation:ny-in-r .6s var(--ease) both}
+.experience .story-scene .ny-big{margin:22px 0 12px;font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:clamp(34px,9.6vw,42px);line-height:1.04;color:#1b1712;outline:0;overflow-wrap:anywhere}
+.ny-big em{font-family:'Great Vibes',Georgia,serif;font-style:normal;font-size:1.25em;color:#b0893f}
+.ny-note{margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-size:20px;line-height:1.5;color:#3b3226}
+.ny-keep{display:flex;align-items:center;gap:16px;margin:20px 0 0;padding:14px;border-radius:12px;background:#f3ead9}
+.ny-thumb{flex:none;width:78px;padding:4px;background:#fff;border-radius:4px;box-shadow:0 12px 24px -12px #0007;transform:rotate(-4deg)}
+.ny-keep p{margin:0 0 8px;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:17px;color:#3b3226}
+.ny-save{min-height:46px;padding:0 22px;border-radius:999px;background:linear-gradient(135deg,#e9cf8e,#b0893f);color:#1b1712;font-weight:700;font-size:15px;box-shadow:0 10px 24px -12px #b0893f}
+.ny-actions{display:grid;gap:8px;justify-items:center;margin-top:16px}
+.ny-actions .story-btn{width:100%}
+.ny-again{min-height:42px;color:#8a7350;font-size:14px}
+@media (prefers-reduced-motion:reduce){.ny-env,.ny-cover-wrap,.ny-flash,.ny-cover-scene *,.ny-page,.ny-letter,.ny-bars .on b{animation:none!important}.ny-flash{opacity:0}}
 
 /* ---- the maker ---- */
 #creatorView.is-ny #giftForm>:not(#nyBuilder){display:none!important}
 #creatorView.is-ny .preview-aside{display:none!important}
 #creatorView.is-ny .creator-layout{grid-template-columns:minmax(0,560px);justify-content:center}
-.nb-photo{display:flex;align-items:center;gap:16px}
-.nb-photo .ny-arch{width:110px;margin:4px 8px 4px 4px;box-shadow:0 0 0 2px #c9a45c,0 10px 30px -12px #0006}
+.nb-photo{display:flex;align-items:center;gap:18px}
+.nb-cover{flex:none;width:150px;padding:5px;background:#fff;border-radius:5px;box-shadow:0 18px 36px -16px #0008;transform:rotate(-3deg)}
 .nb-photo-actions{display:grid;gap:8px}
+.nb-photo-actions p{margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:19px}
 .nb-photo-actions .lb-change{position:static}
 .nb-months{display:grid;gap:8px}
 .nb-month{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:8px}
@@ -93,6 +110,13 @@
 .nb-month .text-input{min-height:44px;font-size:15px}
 
 /* ---- the home page card ---- */
-[data-choose-occasion=newyear],[data-occasion=newyear]{--occ:#b8893d;--occ-soft:#f7eed8;--occ-ink:#7a5a1f}
-.ny-card .occasion-mini-art{background:radial-gradient(ellipse at center,#1a2246 0%,#0d1229 70%);border-radius:18px}
-.ny-card .occasion-mini-art svg{width:auto;height:100%}
+[data-choose-occasion=newyear],[data-occasion=newyear]{--occ:#b0893f;--occ-soft:#f6efe4;--occ-ink:#7a5a1f}
+.ny-card .occasion-mini-art{display:grid;place-items:center;background:linear-gradient(160deg,#f6efe4,#eadcc4)}
+.ny-home-cover{position:relative;height:88%;aspect-ratio:9/14;container-type:size;overflow:hidden;border-radius:3px;border:4px solid #fff;box-shadow:0 14px 28px -12px #0008;transform:rotate(-4deg);color:#fff;font-family:'Cormorant Garamond',Georgia,serif;background:radial-gradient(90% 60% at 50% 50%,#46333b,#120d12 75%)}
+.ny-home-cover i{position:absolute;left:0;right:0;top:40cqh;text-align:center;font-family:'Great Vibes',Georgia,serif;font-style:normal;font-size:17cqh;color:#f3d38a;transform:rotate(-6deg);text-shadow:0 0 4cqh #f3d38a55}
+.ny-home-cover i::before{content:'Riya'}
+.ny-home-cover b{position:absolute;top:1cqh;left:0;right:0;text-align:center;font-weight:500;font-size:24cqh;line-height:1;letter-spacing:-.5cqh}
+.ny-home-cover span{position:absolute;top:25cqh;left:0;right:0;text-align:center;font-family:system-ui,sans-serif;font-size:2.6cqh;font-weight:600;letter-spacing:.6cqh;text-transform:uppercase}
+.ny-home-cover em{position:absolute;left:7%;bottom:21cqh;font-family:system-ui,sans-serif;font-style:normal;font-size:2.6cqh;font-weight:600;letter-spacing:.5cqh;text-transform:uppercase;color:#f3d38a}
+.ny-home-cover strong{position:absolute;left:7%;right:7%;bottom:5cqh;font-weight:500;font-size:8cqh;line-height:1}
+.ny-home-cover u{text-decoration:none;font-family:'Great Vibes',Georgia,serif;color:#f3d38a;font-size:1.3em}
